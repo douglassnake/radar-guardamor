@@ -17,13 +17,12 @@ async function showHome() {
   try { await win.loadURL(HOME); }
   catch (e) {
     console.warn('Radar indisponível:', e.message);
-    if (!win.isDestroyed()) await win.loadFile(path.join(__dirname, 'offline.html')).catch(console.error);
+    if (win && !win.isDestroyed()) await win.loadFile(path.join(__dirname, 'offline.html')).catch(console.error);
   } finally { navigatingHome = false; }
 }
 function refresh() {
   if (!win || win.isDestroyed()) return;
-  if (isAppUrl(win.webContents.getURL())) win.webContents.reloadIgnoringCache();
-  else showHome();
+  showHome();
 }
 function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -59,11 +58,13 @@ async function createWindow() {
     openExternal(url);
     return { action: 'deny' };
   });
-  win.webContents.on('will-navigate', (event, url) => {
+  win.webContents.on('will-navigate', (event, legacyUrl) => {
+    const url = event.url || legacyUrl;
     if (!isAppUrl(url)) { event.preventDefault(); openExternal(url); }
   });
-  win.webContents.on('will-redirect', (event, url) => {
-    if (!isAppUrl(url)) event.preventDefault();
+  win.webContents.on('will-redirect', (event, legacyUrl) => {
+    const url = event.url || legacyUrl;
+    if (event.isMainFrame !== false && !isAppUrl(url)) event.preventDefault();
   });
   win.webContents.on('will-attach-webview', event => event.preventDefault());
   win.webContents.on('did-finish-load', () => {
