@@ -1,0 +1,67 @@
+/* V22: painel responsivo para navegadores de computador.
+   Não altera cálculos, temporizadores, tiles, nem o layout mobile. */
+@media (min-width: 1100px) {
+  html:not(.native-app) body .app-shell {
+    box-sizing: border-box;
+    width: min(100%, 1480px);
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 16px 24px 36px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0,1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  html:not(.native-app) .app-shell > :is(header,section,footer) {
+    min-width: 0;
+    grid-column: 1 / -1;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  html:not(.native-app) .app-shell > [hidden] { display: none !important; }
+  html:not(.native-app) .app-shell > .topbar { grid-column: span 8; align-self: stretch; }
+  html:not(.native-app) .app-shell > .city-panel { grid-column: span 4; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+  html:not(.native-app) .app-shell > .rain-next2 { grid-column: span 4; align-self: stretch; }
+  html:not(.native-app) .app-shell > .rain-next5 { grid-column: span 8; align-self: stretch; }
+  html:not(.native-app) .app-shell > .risk-card { grid-column: span 8; align-self: stretch; }
+  html:not(.native-app) .app-shell > .official-card { grid-column: span 4; align-self: stretch; flex-wrap: wrap; align-content: center; }
+  html:not(.native-app) .app-shell > .dashboard-radar { grid-column: span 8; }
+  html:not(.native-app) .app-shell > .cptec-panel { grid-column: span 4; align-self: stretch; }
+  html:not(.native-app) .app-shell > .quick-note { grid-column: 1 / -1; }
+  html:not(.native-app) .app-shell > .dashboard-now,
+  html:not(.native-app) .app-shell > .dashboard-next { grid-column: span 6; }
+  html:not(.native-app) .app-shell > .dashboard-models,
+  html:not(.native-app) .app-shell > .dashboard-cities { grid-column: span 6; }
+  html:not(.native-app) .app-shell .rain-next5-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  html:not(.native-app) .app-shell .rain-day-card { min-width: 0; }
+  html:not(.native-app) .app-shell .rain-day-top span { white-space: normal; }
+  html:not(.native-app) .app-shell .rain-next2-head,
+  html:not(.native-app) .app-shell .rain-next5-head { flex-wrap: wrap; align-items: center; }
+  html:not(.native-app) .app-shell .rain-hour-top { flex-wrap: wrap; }
+  html:not(.native-app) .app-shell .rain-next2-note,
+  html:not(.native-app) .app-shell .rain-next5-note { font-size: 11px; color: #a1c1d8; }
+  html:not(.native-app) .app-shell .rain-day-card p,
+  html:not(.native-app) .app-shell .rain-day-card b { font-size: 11px; overflow-wrap: anywhere; }
+  html:not(.native-app) .app-shell .section-title { flex-wrap: wrap; }
+  html:not(.native-app) .app-shell #map { height: 430px; }
+  html:not(.native-app) .app-shell .cptec-actions { grid-template-columns: 1fr; }
+  html:not(.native-app) .app-shell .cptec-link { min-height: 0; }
+  html:not(.native-app) .app-shell .metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  html:not(.native-app) .app-shell .city-overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  html:not(.native-app) .app-shell .table-wrap,
+  html:not(.native-app) .app-shell .v4-weight-wrap { overflow-x: auto; }
+  html:not(.native-app) .app-shell .v4-weight-wrap table { min-width: 560px; }
+  html:not(.native-app) .app-shell .v5-panel table { min-width: 650px; }
+  html:not(.native-app) .app-shell .actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  html:not(.native-app) .app-shell .topbar h1 { font-size: clamp(30px,3vw,42px); }
+  html:not(.native-app) .app-shell .topbar::after { pointer-events: none; }
+  html:not(.native-app) .app-shell .topbar::before { pointer-events: none; }
+}
+@media (min-width: 1380px) {
+  html:not(.native-app) .app-shell > #v4Panel,
+  html:not(.native-app) .app-shell > #v5Panel { grid-column: span 6; }
+  html:not(.native-app) .app-shell > .dashboard-now .metric-grid,
+  html:not(.native-app) .app-shell > .dashboard-next .metric-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  html:not(.native-app) .app-shell .city-overview { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  html:not(.native-app) .app-shell #map { height: 470px; }
+}
