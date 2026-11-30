@@ -48,6 +48,7 @@ jobs:
           test -f site/privacy.html
           test -f site/support.html
           test -f site/native.css
+          test -f site/dashboard.css
           test -f site/native.js
           test -f site/sw.js
           test -f site/app.js
@@ -79,13 +80,17 @@ jobs:
           grep -q 'rain2hGrid' site/index.html
           grep -q 'rainNext2' site/app.js
           grep -q 'rain5dGrid' site/index.html
+          grep -q './dashboard.css' site/index.html
+          grep -q './dashboard.css' site/sw.js
+          grep -q 'dashboard-radar' site/index.html
+          grep -q 'repeat(12, minmax(0,1fr))' site/dashboard.css
           grep -q 'rainNext5Days' site/app.js
           grep -q 'precipitation_probability_max' site/app.js
           grep -q 'numberValue' site/v4.js
           grep -q 'c.rainPeak = max(six.map' site/v4.js
           grep -q 'getStrictFutureRows' site/app.js
           grep -q 'lead_definition' scripts/collect_v5.py
-          grep -q 'radar-gm-v21-rain-5d' site/sw.js
+          grep -q 'radar-gm-v22-web-dashboard' site/sw.js
           grep -q 'theme-v17.css' site/sw.js
           grep -q 'tile.openstreetmap.org' site/sw.js
           grep -q 'installOwnRadar' site/visual.js
