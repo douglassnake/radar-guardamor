@@ -46,6 +46,10 @@
     });
   }
 
+  function setTextIfChanged(node, value){
+    if(node && node.textContent !== value) node.textContent = value;
+  }
+
   function makeOwnRadarPrimary(){
     const radar=$('map')?.closest('section');
     if(!radar) return;
@@ -53,7 +57,7 @@
     const official=document.querySelector('.official-card');
     if(official && official.nextElementSibling!==radar) official.insertAdjacentElement('afterend',radar);
     const title=radar.querySelector('.section-title h2');
-    if(title) title.textContent='Nosso radar em tempo real';
+    setTextIfChanged(title,'Nosso radar em tempo real');
     const card=radar.querySelector('.radar-card');
     if(card && !document.getElementById('ownRadarIdentity')){
       const identity=document.createElement('div');
@@ -63,15 +67,15 @@
       card.insertBefore(identity,card.firstChild);
     }
     const source=card?.querySelector('.source-note');
-    if(source) source.textContent='Radar próprio do aplicativo. Mapa e animação são renderizados aqui; os ecos de precipitação usam a API RainViewer. SIGMA/FORTRACC ficam apenas como validação oficial opcional.';
+    setTextIfChanged(source,'Radar próprio do aplicativo. Mapa e animação são renderizados aqui; os ecos de precipitação usam a API RainViewer. SIGMA/FORTRACC ficam apenas como validação oficial opcional.');
 
     const cptec=$('cptecPanel');
     const cptecTitle=cptec?.querySelector('.section-title h2');
-    if(cptecTitle) cptecTitle.textContent='Validação oficial (opcional)';
+    setTextIfChanged(cptecTitle,'Validação oficial (opcional)');
     const relabel=(id,strongText,spanText)=>{
       const a=$(id); if(!a) return;
       const s=a.querySelector('strong'), p=a.querySelector('span');
-      if(s) s.textContent=strongText; if(p) p.textContent=spanText;
+      setTextIfChanged(s,strongText); setTextIfChanged(p,spanText);
     };
     relabel('cptecRadarLink','Validar no SIGMA','abre o radar oficial');
     relabel('cptecFortraccLink','Validar no FORTRACC','trajetória oficial 0–120 min');
@@ -285,7 +289,12 @@
     document.getElementById('radarFixCss')?.remove();
     document.getElementById('radarCriticalIsolation')?.remove();
     applyVisuals(); installOwnRadar();
-    const observer=new MutationObserver(()=>requestAnimationFrame(applyVisuals));
+    let visualUpdatePending=false;
+    const observer=new MutationObserver(()=>{
+      if(visualUpdatePending) return;
+      visualUpdatePending=true;
+      requestAnimationFrame(()=>{visualUpdatePending=false;applyVisuals();});
+    });
     observer.observe(document.body,{subtree:true,childList:true});
   };
 
