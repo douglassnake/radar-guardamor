@@ -1,0 +1,19 @@
+/* Aplicado somente na janela Windows; web e mobile permanecem intactos. */
+#installHelp { display: none !important; }
+@media (min-width: 1050px) {
+  body .app-shell, body.visual-v6 .app-shell {
+    width: min(100%, 1480px); max-width: 1480px; padding: 16px 24px 36px;
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr);
+    gap: 14px; align-items: start;
+  }
+  .app-shell > * { min-width: 0; }
+  .app-shell > header, .app-shell > .city-panel,
+  .app-shell > .visual-radar-section, .app-shell > .actions,
+  .app-shell > footer { grid-column: 1 / -1; }
+  .app-shell > section { margin: 0 !important; }
+  .app-shell > .rain-next2, .app-shell > .rain-next5 { align-self: stretch; }
+  .rain-next5-grid { grid-template-columns: repeat(5, minmax(100px, 1fr)) !important; }
+  .rain-day-card { min-width: 100px !important; }
+  body.visual-v6 #map { height: 460px; }
+}
+@media (min-width: 720px) { .actions { grid-template-columns: 1fr !important; } }

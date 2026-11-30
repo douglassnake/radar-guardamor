@@ -1,0 +1,50 @@
+{
+  "name": "radar-guardamor-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Radar meteorológico de Guarda-Mor para Windows",
+  "author": "Radar Guarda-Mor",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --check main.cjs && node --test test/*.test.cjs",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.douglassnake.radarguardamor.desktop",
+    "productName": "Radar Guarda-Mor",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "navigation.cjs",
+      "desktop.css",
+      "offline.html",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "Radar-Guarda-Mor-Setup-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Radar-Guarda-Mor-Portable-${version}-${arch}.${ext}"
+    }
+  }
+}
