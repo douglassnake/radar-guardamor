@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./visual.css">
   <link rel="stylesheet" href="./theme-v17.css">
   <link rel="stylesheet" href="./native.css">
+  <link rel="stylesheet" href="./dashboard.css">
   <link rel="preconnect" href="https://api.open-meteo.com">
   <link rel="preconnect" href="https://geocoding-api.open-meteo.com">
   <link rel="preconnect" href="https://api.rainviewer.com">
@@ -129,7 +130,7 @@
       <div id="rainNoteHistory" class="quick-history"></div>
     </section>
 
-    <section>
+    <section class="dashboard-now">
       <div class="section-title"><h2>Agora</h2><span id="weatherText" class="muted">—</span></div>
       <div class="metric-grid">
         <article class="metric glass"><span>Temperatura</span><strong id="tempNow">—</strong></article>
@@ -139,7 +140,7 @@
       </div>
     </section>
 
-    <section>
+    <section class="dashboard-next">
       <div class="section-title"><h2>Próximas 6 horas</h2><span class="muted">consenso ponderado</span></div>
       <div class="metric-grid">
         <article class="metric glass"><span>Chuva acumulada</span><strong id="rain6">—</strong></article>
@@ -174,12 +175,12 @@
       <p class="v4-note">Malha: centro + 8 direções nos anéis de 15, 30, 60 e 100 km. Os anéis externos recebem peso menor. O autoajuste de chuva/rajada só começa após 20 verificações por modelo; até lá são usados pesos iniciais transparentes. A referência horária de verificação é assimilada/modelada, não substitui pluviômetro ou estação meteorológica local.</p>
     </section>
 
-    <section>
+    <section class="dashboard-models">
       <div class="section-title"><h2>Comparação dos modelos</h2><span class="muted">janela de 6 h</span></div>
       <div id="models" class="models-grid"></div>
     </section>
 
-    <section>
+    <section class="dashboard-cities">
       <div class="section-title"><h2>Visão das cidades</h2><span class="muted">triagem rápida • 6 h</span></div>
       <div class="overview-tools">
         <button id="overviewAllBtn" class="pill-btn active" type="button">Todas</button>
@@ -189,7 +190,7 @@
       <p class="source-note overview-note">A visão rápida usa a previsão combinada do Open-Meteo para triagem. Ao abrir uma cidade, o painel principal recalcula ECMWF, GFS e ICON separadamente, executa a malha V5 e atualiza a camada CPTEC/INPE.</p>
     </section>
 
-    <section>
+    <section class="dashboard-radar">
       <div class="section-title"><h2>Radar observado</h2><span id="radarTime" class="muted">última imagem</span></div>
       <div class="radar-card glass">
         <div id="map" aria-label="Mapa de radar meteorológico"></div>
@@ -212,7 +213,7 @@
       </div>
     </section>
 
-    <section>
+    <section class="dashboard-hourly">
       <div class="section-title"><h2>Próximas horas</h2><span class="muted">consenso ponderado até 12 h</span></div>
       <div class="table-wrap glass">
         <table><thead><tr><th>Hora</th><th>Chuva</th><th>Rajada</th><th>CAPE</th></tr></thead><tbody id="hourlyRows"></tbody></table>
@@ -220,13 +221,13 @@
     </section>
 
     <section class="actions">
-      <button id="installHelp" class="primary-btn" type="button">Instalar no iPhone</button>
+      <button id="installHelp" class="primary-btn" type="button">Como instalar o app</button>
       <button id="aboutRisk" class="secondary-btn" type="button">Como o nível é calculado</button>
     </section>
 
     <dialog id="addCityDialog">
       <h2>Adicionar cidade</h2>
-      <p>Pesquise qualquer município. Os resultados ficam salvos neste iPhone.</p>
+      <p>Pesquise um município. As cidades adicionadas ficam salvas neste navegador ou dispositivo.</p>
       <div class="search-row">
         <input id="citySearchInput" type="search" autocomplete="off" placeholder="Ex.: Uberlândia">
         <button id="citySearchBtn" class="primary-btn compact" type="button">Buscar</button>
@@ -236,8 +237,11 @@
     </dialog>
 
     <dialog id="installDialog">
-      <h2>Instalar no iPhone</h2>
-      <ol><li>Abra este endereço no <strong>Safari</strong>.</li><li>Toque no botão <strong>Compartilhar</strong>.</li><li>Escolha <strong>Adicionar à Tela de Início</strong>.</li><li>Confirme em <strong>Adicionar</strong>.</li></ol>
+      <h2>Instalar o Radar Guarda-Mor</h2>
+      <p>O painel funciona diretamente pelo navegador, sem instalação.</p>
+      <p><strong>Windows (Chrome ou Edge):</strong> procure a opção de instalar o site como aplicativo no menu do navegador, se disponível.</p>
+      <p><strong>Android (Chrome):</strong> abra o menu e escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.</p>
+      <p><strong>iPhone (Safari):</strong> toque em Compartilhar, escolha Adicionar à Tela de Início e confirme.</p>
       <button data-close="installDialog" class="primary-btn" type="button">Entendi</button>
     </dialog>
 
