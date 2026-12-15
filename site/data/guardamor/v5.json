@@ -1,6 +1,6 @@
 {
   "version": "5.1",
-  "generated_at": "2026-12-14T22:32:07.330219+00:00",
+  "generated_at": "2026-12-15T16:46:21.466142+00:00",
   "city": {
     "id": "guarda-mor-mg",
     "name": "Guarda-Mor",
@@ -53,18 +53,18 @@
   "metrics": {
     "ECMWF": {
       "all": {
-        "n": 471,
-        "rain_n": 471,
-        "gust_n": 471,
-        "mae_rain": 0.2564968152866242,
-        "rmse_rain": 0.7763971722012666,
-        "mae_gust": 4.823779193205945,
-        "rmse_gust": 6.735881672864215,
-        "events_n": 471,
+        "n": 472,
+        "rain_n": 472,
+        "gust_n": 472,
+        "mae_rain": 0.25595338983050847,
+        "rmse_rain": 0.7755742814854648,
+        "mae_gust": 4.825,
+        "rmse_gust": 6.733331585276945,
+        "events_n": 472,
         "pod": 0.35294117647058826,
         "far": 0.5862068965517241,
         "csi": 0.23529411764705882,
-        "brier": 0.08280254777070063
+        "brier": 0.0826271186440678
       },
       "official": {
         "n": 0,
@@ -83,18 +83,18 @@
     },
     "GFS": {
       "all": {
-        "n": 475,
-        "rain_n": 475,
-        "gust_n": 475,
-        "mae_rain": 0.35726315789473684,
-        "rmse_rain": 1.5463437351922829,
-        "mae_gust": 8.542736842105263,
-        "rmse_gust": 11.101157834350339,
-        "events_n": 475,
+        "n": 476,
+        "rain_n": 476,
+        "gust_n": 476,
+        "mae_rain": 0.35651260504201676,
+        "rmse_rain": 1.544718570544445,
+        "mae_gust": 8.535294117647059,
+        "rmse_gust": 11.091858623832726,
+        "events_n": 476,
         "pod": 0.08823529411764706,
         "far": 0.8333333333333334,
         "csi": 0.061224489795918366,
-        "brier": 0.0968421052631579
+        "brier": 0.09663865546218488
       },
       "official": {
         "n": 0,
@@ -113,18 +113,18 @@
     },
     "ICON": {
       "all": {
-        "n": 479,
-        "rain_n": 479,
-        "gust_n": 479,
-        "mae_rain": 0.3025052192066806,
-        "rmse_rain": 0.8938084404298922,
-        "mae_gust": 4.88643006263048,
-        "rmse_gust": 6.497524821808754,
-        "events_n": 479,
+        "n": 480,
+        "rain_n": 480,
+        "gust_n": 480,
+        "mae_rain": 0.301875,
+        "rmse_rain": 0.8928769045432112,
+        "mae_gust": 4.888333333333334,
+        "rmse_gust": 6.496149500537479,
+        "events_n": 480,
         "pod": 0.14705882352941177,
         "far": 0.8,
         "csi": 0.09259259259259259,
-        "brier": 0.1022964509394572
+        "brier": 0.10208333333333333
       },
       "official": {
         "n": 0,
@@ -163,11 +163,72 @@
     }
   },
   "counts": {
-    "queue": 6,
-    "verifications": 1425,
+    "queue": 9,
+    "verifications": 1428,
     "official_rain": 0
   },
-  "latest_forecasts": {},
+  "latest_forecasts": {
+    "ECMWF": {
+      "targets": [
+        {
+          "lead": 3,
+          "target": "2026-12-15T16:00",
+          "rain": 0.03,
+          "gust": 19.1,
+          "cape": 1570.0,
+          "dew": 21.5
+        },
+        {
+          "lead": 6,
+          "target": "2026-12-15T19:00",
+          "rain": 0.0,
+          "gust": 11.9,
+          "cape": 1680.0,
+          "dew": 22.6
+        }
+      ]
+    },
+    "GFS": {
+      "targets": [
+        {
+          "lead": 3,
+          "target": "2026-12-15T16:00",
+          "rain": 0.0,
+          "gust": 6.8,
+          "cape": 700.0,
+          "dew": 19.1
+        },
+        {
+          "lead": 6,
+          "target": "2026-12-15T19:00",
+          "rain": 0.9,
+          "gust": 24.8,
+          "cape": 200.0,
+          "dew": 21.8
+        }
+      ]
+    },
+    "ICON": {
+      "targets": [
+        {
+          "lead": 3,
+          "target": "2026-12-15T16:00",
+          "rain": 0.2,
+          "gust": 19.1,
+          "cape": 2050.0,
+          "dew": 23.4
+        },
+        {
+          "lead": 6,
+          "target": "2026-12-15T19:00",
+          "rain": 0.7,
+          "gust": 11.2,
+          "cape": 1390.0,
+          "dew": 23.7
+        }
+      ]
+    }
+  },
   "sources": {
     "idf": "SGB/CPRM Atlas Pluviométrico – estação Guarda-Mor 01747005",
     "official_rain_candidate": "CEMADEN PED",
