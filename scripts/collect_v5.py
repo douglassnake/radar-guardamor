@@ -61,7 +61,9 @@ def save_json(path, value):
 
 
 def http_json(url, headers=None, timeout=25):
-    req = urllib.request.Request(url, headers={"User-Agent":"RadarGuardaMor/23.0", **(headers or {})})
+    req = urllib.request.Request(url, headers={"User-Agent":"RadarGuardaMor/23.0"})
+    for name, value in (headers or {}).items():
+        req.add_unredirected_header(name, value)
     with urllib.request.urlopen(req, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8-sig"))
 

@@ -23,6 +23,11 @@ class Measurements(unittest.TestCase):
         self.assertEqual((items[0]["rain"], items[0]["gust"]), (0, 36))
         self.assertEqual(status["CEMADEN"], "sem credencial")
 
+    def test_secondary_failure_keeps_valid_data(self):
+        fetch = Mock(side_effect=[[ROW], TimeoutError()])
+        items = obs.inmet(CITY, NOW, fetch, "")
+        self.assertEqual(items[0]["rain"], 0)
+
     def test_bad_readings(self):
         rows = [dict(ROW, **patch) for patch in [
             dict(VEN_RAJ="NaN", CHUVA=-9999), dict(HR_MEDICAO=""),

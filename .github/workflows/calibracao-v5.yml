@@ -22,8 +22,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: calibracao-v5
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   coletar:

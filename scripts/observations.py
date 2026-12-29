@@ -71,9 +71,11 @@ def inmet(city, now, fetch, token):
             path = "token/" + path + "/" + quote(token, safe="")
         try:
             payload = fetch(INMET + path, timeout=12)
-        except HTTPError as exc:
-            if exc.code == 404:
+        except (OSError, ValueError) as exc:
+            if isinstance(exc, HTTPError) and exc.code == 404:
                 continue
+            if result:
+                break
             raise
         for row in rows(payload):
             info = station(city, "INMET", row.get("CD_ESTACAO"), row.get("DC_NOME"),
