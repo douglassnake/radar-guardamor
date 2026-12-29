@@ -41,13 +41,15 @@ function forecastQuality() {
   const data = lastData;
   const age = Math.floor((Date.now() - Date.parse(data?.generatedAt)) / 60000);
   const count = Object.keys(data?.models || {}).length;
-  const ok = data?.city?.id === currentCity.id && age >= 0 && age < 30 && count;
+  const ok = data?.city?.id === currentCity.id && age >= 0 && age < 30 && count &&
+    data.hourly?.[0]?.time > zonedMinuteKey();
   $("qForecast").textContent = ok ? (cachedForecast ? "Dados salvos" : count + " de 3 modelos") : "Sem previsão recente";
   $("qForecast").dataset.warn = String(!ok || !!cachedForecast || count < 3);
   $("qForecastNote").textContent = ok ? Object.keys(data.models).join(" · ") + " · há " + age + " min" : "Aguardando atualização";
   if (data && !ok) {
     clearMainMetrics();
     unavailable();
+    if (!$("refreshBtn").disabled) loadWeather();
   }
 }
 function unavailable() {
@@ -412,6 +414,7 @@ function renderRainNext5(rows = []) {
 function render(data, cached = false) {
   cachedForecast = cached;
   forecastQuality();
+  if (!lastData) return;
   const {current:c, consensus:n, risk, models, hourly} = data;
   renderRainNext2(data.rainNext2 || []);
   renderRainNext5(data.rainNext5Days || []);
@@ -788,8 +791,10 @@ renderRainNotes();
 setInterval(forecastQuality, 60000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.warn);
 // O mapa e seu temporizador são inicializados por visual.js.
-loadWeather();
-loadCityOverview();
+document.addEventListener("DOMContentLoaded", () => {
+  loadWeather();
+  loadCityOverview();
+}, {once:true});
 setInterval(loadWeather, 5*60*1000);
 
 setInterval(loadCityOverview, 10*60*1000);
