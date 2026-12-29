@@ -1,6 +1,7 @@
 {
-  "version": "5.1",
-  "generated_at": "2026-12-29T09:29:33.538153+00:00",
+  "version": "5.2",
+  "release": 23,
+  "generated_at": "2026-12-29T14:41:22.930663+00:00",
   "city": {
     "id": "guarda-mor-mg",
     "name": "Guarda-Mor",
@@ -10,10 +11,22 @@
   },
   "observation": {
     "official": false,
+    "local": false,
     "rain": null,
     "time": null,
-    "station": null,
-    "note": "CEMADEN exige JWT; sem token o servidor mantém apenas referência provisória para verificação."
+    "station": null
+  },
+  "observations": [],
+  "quality": {
+    "networks": {
+      "INMET": "indisponível",
+      "CEMADEN": "sem credencial"
+    },
+    "local_km": 15,
+    "region_km": 100,
+    "fresh_minutes": 120,
+    "match_minutes": 10,
+    "minimum_samples": 20
   },
   "idf": {
     "station_code": "01747005",
@@ -53,18 +66,18 @@
   "metrics": {
     "ECMWF": {
       "all": {
-        "n": 576,
-        "rain_n": 576,
-        "gust_n": 576,
-        "mae_rain": 0.2290451388888889,
-        "rmse_rain": 0.7414698943090452,
-        "mae_gust": 4.567361111111111,
-        "rmse_gust": 6.371139898880821,
-        "events_n": 576,
+        "n": 577,
+        "rain_n": 577,
+        "gust_n": 577,
+        "mae_rain": 0.22864818024263434,
+        "rmse_rain": 0.7408270941064578,
+        "mae_gust": 4.568110918544194,
+        "rmse_gust": 6.369018925998156,
+        "events_n": 577,
         "pod": 0.34285714285714286,
         "far": 0.6129032258064516,
         "csi": 0.2222222222222222,
-        "brier": 0.07291666666666667
+        "brier": 0.07279029462738301
       },
       "official": {
         "n": 0,
@@ -83,18 +96,18 @@
     },
     "GFS": {
       "all": {
-        "n": 580,
-        "rain_n": 580,
-        "gust_n": 580,
-        "mae_rain": 0.35517241379310344,
-        "rmse_rain": 1.5684826843272712,
-        "mae_gust": 8.233793103448276,
-        "rmse_gust": 10.829683027806428,
-        "events_n": 580,
+        "n": 581,
+        "rain_n": 581,
+        "gust_n": 581,
+        "mae_rain": 0.35456110154905335,
+        "rmse_rain": 1.5671322900310078,
+        "mae_gust": 8.223407917383822,
+        "rmse_gust": 10.820744086325838,
+        "events_n": 581,
         "pod": 0.08571428571428572,
         "far": 0.8695652173913043,
         "csi": 0.05454545454545454,
-        "brier": 0.0896551724137931
+        "brier": 0.08950086058519793
       },
       "official": {
         "n": 0,
@@ -113,18 +126,18 @@
     },
     "ICON": {
       "all": {
-        "n": 582,
-        "rain_n": 582,
-        "gust_n": 582,
-        "mae_rain": 0.26804123711340205,
-        "rmse_rain": 0.8435524619214537,
-        "mae_gust": 4.943986254295533,
-        "rmse_gust": 6.447301574651346,
-        "events_n": 582,
+        "n": 583,
+        "rain_n": 583,
+        "gust_n": 583,
+        "mae_rain": 0.26758147512864494,
+        "rmse_rain": 0.8428286930520958,
+        "mae_gust": 4.970668953687822,
+        "rmse_gust": 6.497479389883081,
+        "events_n": 583,
         "pod": 0.14285714285714285,
         "far": 0.8076923076923077,
         "csi": 0.08928571428571429,
-        "brier": 0.08762886597938144
+        "brier": 0.08747855917667238
       },
       "official": {
         "n": 0,
@@ -163,28 +176,29 @@
     }
   },
   "counts": {
-    "queue": 6,
-    "verifications": 1738,
-    "official_rain": 0
+    "queue": 9,
+    "verifications": 1741,
+    "official_rain": 0,
+    "official_gust": 0
   },
   "latest_forecasts": {
     "ECMWF": {
       "targets": [
         {
           "lead": 3,
-          "target": "2026-12-29T09:00",
+          "target": "2026-12-29T14:00",
           "rain": 0.0,
-          "gust": 15.5,
-          "cape": 1420.0,
-          "dew": 19.4
+          "gust": 22.3,
+          "cape": 1190.0,
+          "dew": 17.3
         },
         {
           "lead": 6,
-          "target": "2026-12-29T12:00",
+          "target": "2026-12-29T17:00",
           "rain": 0.0,
-          "gust": 24.8,
-          "cape": 1180.0,
-          "dew": 18.3
+          "gust": 12.6,
+          "cape": 1260.0,
+          "dew": 19.2
         }
       ]
     },
@@ -192,19 +206,19 @@
       "targets": [
         {
           "lead": 3,
-          "target": "2026-12-29T09:00",
+          "target": "2026-12-29T14:00",
           "rain": 0.0,
-          "gust": 22.7,
-          "cape": 80.0,
-          "dew": 16.1
+          "gust": 18.4,
+          "cape": 350.0,
+          "dew": 15.3
         },
         {
           "lead": 6,
-          "target": "2026-12-29T12:00",
+          "target": "2026-12-29T17:00",
           "rain": 0.0,
-          "gust": 18.7,
-          "cape": 490.0,
-          "dew": 16.0
+          "gust": 16.6,
+          "cape": 530.0,
+          "dew": 17.7
         }
       ]
     },
@@ -212,26 +226,26 @@
       "targets": [
         {
           "lead": 3,
-          "target": "2026-12-29T09:00",
+          "target": "2026-12-29T14:00",
           "rain": 0.0,
-          "gust": 41.0,
-          "cape": 180.0,
-          "dew": 18.3
+          "gust": 32.0,
+          "cape": 950.0,
+          "dew": 18.8
         },
         {
           "lead": 6,
-          "target": "2026-12-29T12:00",
+          "target": "2026-12-29T17:00",
           "rain": 0.0,
-          "gust": 41.8,
-          "cape": 1020.0,
-          "dew": 19.7
+          "gust": 29.9,
+          "cape": 830.0,
+          "dew": 17.5
         }
       ]
     }
   },
   "sources": {
     "idf": "SGB/CPRM Atlas Pluviométrico – estação Guarda-Mor 01747005",
-    "official_rain_candidate": "CEMADEN PED",
+    "official_rain_candidate": "INMET / CEMADEN PED",
     "provisional_reference": "Open-Meteo"
   }
 }

@@ -1,17 +1,6 @@
 {
   "queue": [
     {
-      "key": "ECMWF|2026-12-29T06:00|3",
-      "model": "ECMWF",
-      "issued": "2026-12-29T06:00",
-      "lead": 3,
-      "target": "2026-12-29T09:00",
-      "rain": 0.0,
-      "gust": 15.5,
-      "cape": 1420.0,
-      "dew": 19.4
-    },
-    {
       "key": "ECMWF|2026-12-29T06:00|6",
       "model": "ECMWF",
       "issued": "2026-12-29T06:00",
@@ -21,17 +10,6 @@
       "gust": 24.8,
       "cape": 1180.0,
       "dew": 18.3
-    },
-    {
-      "key": "GFS|2026-12-29T06:00|3",
-      "model": "GFS",
-      "issued": "2026-12-29T06:00",
-      "lead": 3,
-      "target": "2026-12-29T09:00",
-      "rain": 0.0,
-      "gust": 22.7,
-      "cape": 80.0,
-      "dew": 16.1
     },
     {
       "key": "GFS|2026-12-29T06:00|6",
@@ -45,17 +23,6 @@
       "dew": 16.0
     },
     {
-      "key": "ICON|2026-12-29T06:00|3",
-      "model": "ICON",
-      "issued": "2026-12-29T06:00",
-      "lead": 3,
-      "target": "2026-12-29T09:00",
-      "rain": 0.0,
-      "gust": 41.0,
-      "cape": 180.0,
-      "dew": 18.3
-    },
-    {
       "key": "ICON|2026-12-29T06:00|6",
       "model": "ICON",
       "issued": "2026-12-29T06:00",
@@ -65,6 +32,72 @@
       "gust": 41.8,
       "cape": 1020.0,
       "dew": 19.7
+    },
+    {
+      "key": "ECMWF|2026-12-29T11:00|3",
+      "model": "ECMWF",
+      "issued": "2026-12-29T11:00",
+      "lead": 3,
+      "target": "2026-12-29T14:00",
+      "rain": 0.0,
+      "gust": 22.3,
+      "cape": 1190.0,
+      "dew": 17.3
+    },
+    {
+      "key": "ECMWF|2026-12-29T11:00|6",
+      "model": "ECMWF",
+      "issued": "2026-12-29T11:00",
+      "lead": 6,
+      "target": "2026-12-29T17:00",
+      "rain": 0.0,
+      "gust": 12.6,
+      "cape": 1260.0,
+      "dew": 19.2
+    },
+    {
+      "key": "GFS|2026-12-29T11:00|3",
+      "model": "GFS",
+      "issued": "2026-12-29T11:00",
+      "lead": 3,
+      "target": "2026-12-29T14:00",
+      "rain": 0.0,
+      "gust": 18.4,
+      "cape": 350.0,
+      "dew": 15.3
+    },
+    {
+      "key": "GFS|2026-12-29T11:00|6",
+      "model": "GFS",
+      "issued": "2026-12-29T11:00",
+      "lead": 6,
+      "target": "2026-12-29T17:00",
+      "rain": 0.0,
+      "gust": 16.6,
+      "cape": 530.0,
+      "dew": 17.7
+    },
+    {
+      "key": "ICON|2026-12-29T11:00|3",
+      "model": "ICON",
+      "issued": "2026-12-29T11:00",
+      "lead": 3,
+      "target": "2026-12-29T14:00",
+      "rain": 0.0,
+      "gust": 32.0,
+      "cape": 950.0,
+      "dew": 18.8
+    },
+    {
+      "key": "ICON|2026-12-29T11:00|6",
+      "model": "ICON",
+      "issued": "2026-12-29T11:00",
+      "lead": 6,
+      "target": "2026-12-29T17:00",
+      "rain": 0.0,
+      "gust": 29.9,
+      "cape": 830.0,
+      "dew": 17.5
     }
   ],
   "verifications": [
@@ -38303,6 +38336,72 @@
       "gust_error": 0.7000000000000011,
       "event_pred": false,
       "event_obs": false
+    },
+    {
+      "key": "ECMWF|2026-12-29T06:00|3",
+      "model": "ECMWF",
+      "issued": "2026-12-29T06:00",
+      "lead": 3,
+      "target": "2026-12-29T09:00",
+      "rain": 0.0,
+      "gust": 15.5,
+      "cape": 1420.0,
+      "dew": 19.4,
+      "verified": "2026-12-29T11:41",
+      "rain_source": "Open-Meteo referência assimilada/modelada",
+      "obs_rain": 0.0,
+      "rain_official": false,
+      "rain_error": 0.0,
+      "event_obs": false,
+      "event_pred": false,
+      "gust_source": "Open-Meteo referência assimilada/modelada",
+      "obs_gust": 20.5,
+      "gust_official": false,
+      "gust_error": -5.0
+    },
+    {
+      "key": "GFS|2026-12-29T06:00|3",
+      "model": "GFS",
+      "issued": "2026-12-29T06:00",
+      "lead": 3,
+      "target": "2026-12-29T09:00",
+      "rain": 0.0,
+      "gust": 22.7,
+      "cape": 80.0,
+      "dew": 16.1,
+      "verified": "2026-12-29T11:41",
+      "rain_source": "Open-Meteo referência assimilada/modelada",
+      "obs_rain": 0.0,
+      "rain_official": false,
+      "rain_error": 0.0,
+      "event_obs": false,
+      "event_pred": false,
+      "gust_source": "Open-Meteo referência assimilada/modelada",
+      "obs_gust": 20.5,
+      "gust_official": false,
+      "gust_error": 2.1999999999999993
+    },
+    {
+      "key": "ICON|2026-12-29T06:00|3",
+      "model": "ICON",
+      "issued": "2026-12-29T06:00",
+      "lead": 3,
+      "target": "2026-12-29T09:00",
+      "rain": 0.0,
+      "gust": 41.0,
+      "cape": 180.0,
+      "dew": 18.3,
+      "verified": "2026-12-29T11:41",
+      "rain_source": "Open-Meteo referência assimilada/modelada",
+      "obs_rain": 0.0,
+      "rain_official": false,
+      "rain_error": 0.0,
+      "event_obs": false,
+      "event_pred": false,
+      "gust_source": "Open-Meteo referência assimilada/modelada",
+      "obs_gust": 20.5,
+      "gust_official": false,
+      "gust_error": 20.5
     }
   ]
 }
