@@ -52,3 +52,21 @@ jobs:
           grep -q 'function renderOwnRadarFrame' site/visual.js
           grep -q 'function ownLoadRadar' site/visual.js
           grep -q 'contain:layout paint' site/radarfix.css
+
+  availability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Diagnóstico público de disponibilidade (sem credenciais ou publicação)
+        working-directory: scripts
+        run: |
+          python - <<'PY'
+          import observations
+          from collect_v5 import CITY, now_local, http_json
+          readings, status = observations.collect(CITY, now_local(), http_json, {})
+          print(status)
+          print('Leituras recentes na região:', len(readings))
+          for item in readings[:5]:
+              print(item['station']['code'], item['station']['distance_km'], item['time'])
+          PY
