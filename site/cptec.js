@@ -151,7 +151,7 @@
   function init() {
     bindLinks();
     refreshCPTEC();
-    byId("citySelect")?.addEventListener("change", () => setTimeout(refreshCPTEC, 80));
+    document.addEventListener("radar:city", refreshCPTEC);
     byId("refreshBtn")?.addEventListener("click", () => setTimeout(refreshCPTEC, 80));
   }
 

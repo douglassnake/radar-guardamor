@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/collect_v5.py'
+      - 'scripts/observations.py'
       - 'scripts/install_v5.py'
       - 'site/v5.js'
       - 'site/visual.js'
@@ -21,8 +22,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: calibracao-v5
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   coletar:
@@ -35,11 +36,14 @@ jobs:
         uses: actions/checkout@v4
       - name: Validar scripts
         run: python -m py_compile scripts/collect_v5.py scripts/install_v5.py
+      - name: Testar medições e calibração
+        run: python scripts/test_observations.py
       - name: Instalar integracao V5
         run: python scripts/install_v5.py
       - name: Coletar e recalcular skill
         env:
           CEMADEN_TOKEN: ${{ secrets.CEMADEN_TOKEN }}
+          INMET_TOKEN: ${{ secrets.INMET_TOKEN }}
         run: python scripts/collect_v5.py
       - name: Validar site V5/V6
         run: |

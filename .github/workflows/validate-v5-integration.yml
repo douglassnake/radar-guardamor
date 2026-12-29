@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'scripts/install_v5.py'
+      - 'scripts/observations.py'
+      - 'scripts/collect_v5.py'
+      - 'scripts/test_observations.py'
       - 'site/sw.js'
       - 'site/visual.js'
       - 'site/visual.css'
@@ -23,6 +26,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python scripts/test_observations.py
+          python scripts/test_calculations.py
           python -m py_compile scripts/install_v5.py scripts/collect_v5.py
           SW_BEFORE="$(sha256sum site/sw.js | cut -d ' ' -f 1)"
           python scripts/install_v5.py
