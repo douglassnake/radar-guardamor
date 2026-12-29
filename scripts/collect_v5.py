@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import observations
 import math
 import os
 import urllib.parse
@@ -50,7 +51,7 @@ def iso_hour(dt):
 def load_json(path, default):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
+    except FileNotFoundError:
         return default
 
 
@@ -60,7 +61,7 @@ def save_json(path, value):
 
 
 def http_json(url, headers=None, timeout=25):
-    req = urllib.request.Request(url, headers={"User-Agent":"RadarGuardaMor/5.0", **(headers or {})})
+    req = urllib.request.Request(url, headers={"User-Agent":"RadarGuardaMor/23.0", **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8-sig"))
 
@@ -75,14 +76,6 @@ def finite(v):
         return x if math.isfinite(x) else None
     except Exception:
         return None
-
-
-def haversine(lat1, lon1, lat2, lon2):
-    r = 6371.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp, dl = math.radians(lat2-lat1), math.radians(lon2-lon1)
-    a = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
-    return 2*r*math.asin(math.sqrt(a))
 
 
 def parse_dt(value):
@@ -120,7 +113,7 @@ def future_targets(model, issued):
     out=[]
     for lead in (3,6):
         desired = issued + timedelta(hours=lead)
-        match = next(((i, dt) for i, dt in parsed if dt >= desired), None)
+        match = next(((i, dt) for i, dt in parsed if dt == desired), None)
         if not match:
             continue
         i, target = match
@@ -146,43 +139,6 @@ def reference_fetch():
                           "gust":finite(h.get("wind_gusts_10m",[])[i] if i < len(h.get("wind_gusts_10m",[])) else None),
                           "time":t}
             for i,t in enumerate(h.get("time",[]))}
-
-
-def cemaden_observation(token):
-    if not token:
-        return None
-    base="https://sws.cemaden.gov.br/PED/rest/"
-    headers={"token":token}
-    try:
-        stations=http_json(qs_url(base+"pcds-cadastro/dados-cadastrais", {"uf":"MG","tipoestacao":"1","formato":"JSON"}), headers=headers)
-        if isinstance(stations, dict):
-            stations=stations.get("data") or stations.get("dados") or []
-        candidates=[]
-        for s in stations or []:
-            lat,lon=finite(s.get("latitude")),finite(s.get("longitude"))
-            if lat is None or lon is None: continue
-            dist=haversine(CITY["lat"],CITY["lon"],lat,lon)
-            if dist<=180:
-                candidates.append((dist,s))
-        candidates.sort(key=lambda x:x[0])
-        for dist,s in candidates[:12]:
-            code=s.get("codestacao")
-            ibge=s.get("codibge")
-            if not code or not ibge: continue
-            rec=http_json(qs_url(base+"pcds-acum/acumulados-recentes", {"codibge":ibge,"codestacao":code,"formato":"JSON"}), headers=headers)
-            if isinstance(rec, dict): rec=rec.get("data") or rec.get("dados") or [rec]
-            if not rec: continue
-            r=rec[0]
-            stamp=parse_dt(r.get("datahora") or s.get("dh_ultima_remessa"))
-            rain=finite(r.get("acc1hr"))
-            if rain is None or stamp is None: continue
-            age=abs((now_local()-stamp).total_seconds())/3600
-            if age>3.0: continue
-            return {"rain":rain,"time":stamp.isoformat(timespec="minutes"),"station":{
-                "name":s.get("nome") or code,"code":code,"ibge":ibge,"lat":finite(s.get("latitude")),"lon":finite(s.get("longitude")),"distance_km":round(dist,1),"network":"CEMADEN"},"official":True}
-    except Exception as exc:
-        print("CEMADEN indisponível:", exc)
-    return None
 
 
 def idf_intensity(return_years, minutes):
@@ -227,6 +183,50 @@ def adaptive_weights(metrics, metric):
     return {"active":True,"values":{k:v/total for k,v in raw.items()},"reason":"ponderação por RMSE oficial"}
 
 
+def verify(state, now, items, ref):
+    # A telemetria pode chegar após a referência provisória. Atualizar o mesmo
+    # registro evita duplicar os alvos de +3h e +6h ao repetir a coleta.
+    keep = []
+    for q in state["queue"]:
+        target = parse_dt(q.get("target"))
+        if not target or target < now - timedelta(hours=36):
+            continue
+        if target > now or not (ref.get(iso_hour(target)[:13]) or
+                                any(observations.match(items, target, k) for k in ("rain", "gust"))):
+            keep.append(q)
+            continue
+        state["verifications"].append({**q, "verified": now.isoformat(timespec="minutes")})
+    state["queue"] = keep[-MAX_QUEUE:]
+    state["verifications"] = state["verifications"][-MAX_VERIFICATIONS:]
+    for rec in state["verifications"]:
+        target = parse_dt(rec.get("target"))
+        if not target or not now - timedelta(hours=36) <= target <= now:
+            continue
+        fallback = ref.get(iso_hour(target)[:13], {})
+        for metric in ("rain", "gust"):
+            if rec.get(metric + "_official"):
+                continue
+            obs = observations.match(items, target, metric)
+            if obs:
+                value = obs[metric]
+                station = obs["station"]
+                rec[metric + "_source"] = station["network"] + " " + station["code"]
+                rec[metric + "_time"] = obs["time"]
+                rec[metric + "_distance_km"] = station["distance_km"]
+            elif rec.get("obs_" + metric) is None:
+                value = finite(fallback.get(metric))
+                rec[metric + "_source"] = "Open-Meteo referência assimilada/modelada"
+            else:
+                continue
+            prediction = finite(rec.get(metric))
+            rec["obs_" + metric] = value
+            rec[metric + "_official"] = bool(obs)
+            rec[metric + "_error"] = prediction-value if None not in (prediction, value) else None
+            if metric == "rain":
+                rec["event_obs"] = value >= RAIN_EVENT_MM_H if value is not None else None
+                rec["event_pred"] = prediction >= RAIN_EVENT_MM_H if prediction is not None else None
+
+
 def main():
     issued=now_local().replace(minute=0,second=0,microsecond=0)
     state=load_json(STATE_PATH,{"queue":[],"verifications":[]})
@@ -239,7 +239,7 @@ def main():
         except Exception as exc:
             print(name,"indisponível:",exc)
 
-    seen={q.get("key") for q in state["queue"]}
+    seen={q.get("key") for q in state["queue"] + state["verifications"]}
     for name,m in models.items():
         for target in future_targets(m,issued):
             key=f"{name}|{iso_hour(issued)}|{target['lead']}"
@@ -251,38 +251,13 @@ def main():
     try: ref=reference_fetch()
     except Exception as exc:
         print("Referência indisponível:",exc); ref={}
-    cem=cemaden_observation(os.getenv("CEMADEN_TOKEN","").strip())
-
-    keep=[]
-    now=now_local()
-    for q in state["queue"]:
-        target=parse_dt(q.get("target"))
-        if not target or target>now+timedelta(minutes=10):
-            keep.append(q); continue
-        key=str(q.get("target",""))[:13]
-        r=ref.get(key)
-        if not r:
-            if target>now-timedelta(hours=36): keep.append(q)
-            continue
-        obs_rain=r.get("rain"); rain_official=False; rain_source="Open-Meteo referência assimilada/modelada"
-        if cem:
-            ctime=parse_dt(cem.get("time"))
-            if ctime and abs((ctime-target).total_seconds())<=5400:
-                obs_rain=cem.get("rain"); rain_official=True; rain_source="CEMADEN pluviômetro automático"
-        obs_gust=r.get("gust")
-        pred_rain=finite(q.get("rain")); pred_gust=finite(q.get("gust"))
-        rec={**q,
-             "verified":now.isoformat(timespec="minutes"),
-             "obs_rain":obs_rain,"obs_gust":obs_gust,
-             "rain_official":rain_official,"rain_source":rain_source,
-             "gust_official":False,"gust_source":"Open-Meteo referência assimilada/modelada",
-             "rain_error":(pred_rain-obs_rain) if pred_rain is not None and obs_rain is not None else None,
-             "gust_error":(pred_gust-obs_gust) if pred_gust is not None and obs_gust is not None else None,
-             "event_pred":(pred_rain>=RAIN_EVENT_MM_H) if pred_rain is not None else None,
-             "event_obs":(obs_rain>=RAIN_EVENT_MM_H) if obs_rain is not None else None}
-        state["verifications"].append(rec)
-    state["queue"]=keep[-MAX_QUEUE:]
-    state["verifications"]=state["verifications"][-MAX_VERIFICATIONS:]
+    now = now_local()
+    items, status = observations.collect(CITY, now, http_json, os.environ)
+    print("Fontes V23:", status)
+    verify(state, now, items, ref)
+    primary = next((o for o in items if o["rain"] is not None), None)
+    if primary is None:
+        primary = {"official":False, "local":False, "rain":None, "time":None, "station":None}
 
     metrics={}
     for name in MODELS:
@@ -294,21 +269,26 @@ def main():
         latest_models[name]={"targets":targets}
 
     summary={
-        "version":"5.1",
+        "version":"5.2", "release":23,
         "generated_at":datetime.now(timezone.utc).isoformat(),
         "city":CITY,
-        "observation": cem if cem else {"official":False,"rain":None,"time":None,"station":None,"note":"CEMADEN exige JWT; sem token o servidor mantém apenas referência provisória para verificação."},
+        "observation":primary,
+        "observations":items,
+        "quality":{"networks":status, "local_km":observations.LOCAL_KM,
+                   "region_km":observations.REGION_KM, "fresh_minutes":observations.FRESH_MIN,
+                   "match_minutes":observations.MATCH_MIN, "minimum_samples":MIN_OFFICIAL_SAMPLES},
         "idf":{**IDF,"equation":"i = 778.7 * T^0.1834 / (t + 10)^0.7399","thresholds_1h_mm_h":{str(T):round(idf_intensity(T,60),1) for T in (2,5,10,25,50,100)}},
         "event_definition":{"rain_event_mm_h":RAIN_EVENT_MM_H,"brier":"binário/determinístico para o mesmo limiar","lead_definition":"alvo nominal em issued + 3 h e issued + 6 h"},
         "metrics":metrics,
         "weights":{"rain":adaptive_weights(metrics,"rain"),"gust":adaptive_weights(metrics,"gust")},
-        "counts":{"queue":len(state["queue"]),"verifications":len(state["verifications"]),"official_rain":sum(1 for r in state["verifications"] if r.get("rain_official"))},
+        "counts":{"queue":len(state["queue"]),"verifications":len(state["verifications"]),"official_rain":sum(m["official"]["rain_n"] for m in metrics.values()),
+                  "official_gust":sum(m["official"]["gust_n"] for m in metrics.values())},
         "latest_forecasts":latest_models,
-        "sources":{"idf":"SGB/CPRM Atlas Pluviométrico – estação Guarda-Mor 01747005","official_rain_candidate":"CEMADEN PED","provisional_reference":"Open-Meteo"}
+        "sources":{"idf":"SGB/CPRM Atlas Pluviométrico – estação Guarda-Mor 01747005","official_rain_candidate":"INMET / CEMADEN PED","provisional_reference":"Open-Meteo"}
     }
     save_json(STATE_PATH,state)
     save_json(SUMMARY_PATH,summary)
-    print(json.dumps({"models":list(models),"queue":len(state['queue']),"verified":len(state['verifications']),"cemaden":bool(cem)},ensure_ascii=False))
+    print(json.dumps({"models":list(models),"queue":len(state['queue']),"verified":len(state['verifications']),"leituras":len(items)},ensure_ascii=False))
 
 if __name__=="__main__":
     main()

@@ -70,6 +70,7 @@ jobs:
           node --check site/visual.js
           python -m py_compile scripts/collect_v5.py scripts/install_v5.py scripts/test_calculations.py
           python scripts/test_calculations.py
+          python scripts/test_observations.py
           grep -q 'Análise numérica V5' site/index.html
           grep -q './visual.css' site/index.html
           grep -q './theme-v17.css' site/index.html
@@ -90,13 +91,13 @@ jobs:
           grep -q 'c.rainPeak = max(six.map' site/v4.js
           grep -q 'getStrictFutureRows' site/app.js
           grep -q 'lead_definition' scripts/collect_v5.py
-          grep -q 'radar-gm-v22-web-dashboard' site/sw.js
+          grep -q 'radar-gm-v23-quality' site/sw.js
           grep -q 'theme-v17.css' site/sw.js
           grep -q 'tile.openstreetmap.org' site/sw.js
           grep -q 'installOwnRadar' site/visual.js
           grep -q 'renderOwnRadarFrame' site/visual.js
           grep -q 'own-radar-tile' site/visual.js
-          grep -q 'Nosso radar em tempo real' site/visual.js
+          grep -q 'Radar de precipitação' site/visual.js
           grep -q 'Validar no SIGMA' site/visual.js
       - name: Enviar site
         uses: actions/upload-pages-artifact@v3
