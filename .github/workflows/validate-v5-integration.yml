@@ -70,3 +70,16 @@ jobs:
           for item in readings[:5]:
               print(item['station']['code'], item['station']['distance_km'], item['time'])
           PY
+          # Sem credenciais, validar somente o tipo de retorno e o suporte a CORS.
+          python - <<'PY'
+          from urllib.request import urlopen
+          from datetime import datetime, timezone
+          now = datetime.now(timezone.utc)
+          for url in [f"https://apitempo.inmet.gov.br/estacao/dados/{now:%Y-%m-%d}/{now:%H}00",
+                      "https://tilecache.rainviewer.com/v2/coverage/0/256/7/47/70/0/0_0.png"]:
+              try:
+                  with urlopen(url, timeout=10) as r:
+                      print(r.status, r.headers.get('Content-Type'), r.headers.get('Access-Control-Allow-Origin'), r.read(75))
+              except OSError as exc:
+                  print(type(exc).__name__, str(exc)[:160])
+          PY
