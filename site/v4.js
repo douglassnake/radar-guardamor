@@ -118,7 +118,7 @@
   function levelFor(score) { return score >= 80 ? 4 : score >= 60 ? 3 : score >= 40 ? 2 : score >= 20 ? 1 : 0; }
   function confidenceFor(models, historyReady) {
     const ms = Object.values(models || {});
-    if (ms.length < 2) return 35;
+    if (ms.length < 2) return null;
     const ranges = [
       (() => { const a=values(ms.map(m=>m.gustMax)); return a.length>1 ? (Math.max(...a)-Math.min(...a))/35 : 0; })(),
       (() => { const a=values(ms.map(m=>m.capeMax)); return a.length>1 ? (Math.max(...a)-Math.min(...a))/1800 : 0; })(),
@@ -161,7 +161,7 @@
     const labels = ["Normal","Atenção","Alerta","Perigo","Severo"];
     data.risk = {
       level, label:labels[level], score:center,
-      summary:`Índice V5 ${Math.round(center)}/100 • confiança ${conf}% • análise central antes da malha espacial.`,
+      summary:`Índice V5 ${Math.round(center)}/100 • ${conf == null ? "um modelo disponível" : "concordância " + conf + "/100"} • análise central antes da malha espacial.`,
       reasons:[`chuva ${Math.round(indices.rain)}/100`,`rajada ${Math.round(indices.gust)}/100`,`convecção ${Math.round(indices.conv)}/100`]
     };
     data.v4 = {weights:{rain:wr,gust:wg,cape:wc},indices,centerThreat:center,confidence:conf,historyReady};
@@ -188,13 +188,15 @@
     const p=new URLSearchParams({
       latitude:points.map(x=>x.lat.toFixed(4)).join(','),
       longitude:points.map(x=>x.lon.toFixed(4)).join(','),
-      timezone:'America/Sao_Paulo', forecast_hours:'6', wind_speed_unit:'kmh',
+      timezone:'America/Sao_Paulo', forecast_hours:'8', wind_speed_unit:'kmh',
       hourly:'precipitation,precipitation_probability,wind_gusts_10m,cape,convective_inhibition,dew_point_2m'
     });
     return `https://api.open-meteo.com/v1/forecast?${p.toString()}`;
   }
   function summariseSpatial(meta, raw) {
-    const h=raw?.hourly || {};
+    const rows=getFutureRows(raw,6);
+    if (rows.length!==6 || !rows.every(r=>[r.precipitation,r.wind_gusts_10m,r.cape].every(v=>finite(v) && v>=0))) return null;
+    const h=Object.fromEntries(Object.keys(raw.hourly).map(key=>[key,rows.map(row=>row[key])]));
     const rain=sum(h.precipitation || []), peak=max(h.precipitation || []), prob=max(h.precipitation_probability || []);
     const gust=max(h.wind_gusts_10m || []), cape=max(h.cape || []), dew=max(h.dew_point_2m || []);
     const cinVals=values(h.convective_inhibition || []);
@@ -212,6 +214,7 @@
     const raw=await getJSON(spatialURL(points),18000);
     if (token!==spatialToken || city.id!==cityNow().id) return null;
     const list=Array.isArray(raw)?raw:[raw];
+    if (list.length!==points.length) throw new Error("Malha incompleta");
     const summaries=list.map((r,i)=>summariseSpatial(points[i],r)).filter(Boolean);
     if (!summaries.length) throw new Error('Malha sem dados');
     const hotspot=summaries.reduce((a,b)=>b.weightedThreat>a.weightedThreat?b:a,summaries[0]);
@@ -290,7 +293,7 @@
       indices.gust=Math.max(indices.gust, spatial.maxima.gustIndex);
       indices.conv=Math.max(indices.conv, spatial.maxima.convIndex);
     }
-    let overall=clamp(base.centerThreat*.68 + spatialThreat*.32);
+    let overall=hotspot ? clamp(base.centerThreat*.68 + spatialThreat*.32) : base.centerThreat;
     if (hotspot?.ring<=30 && hotspot.rawThreat>=70) overall=Math.max(overall,65);
     if (hotspot?.ring<=15 && hotspot.rawThreat>=82) overall=Math.max(overall,81);
     const level=levelFor(overall), labels=['Normal','Atenção','Alerta','Perigo','Severo'];
@@ -298,7 +301,7 @@
     el('riskLabel').textContent=labels[level];
     el('riskBadge').className=`risk-badge level-${level}`;
     const hot=hotspot ? `${hotspot.ring===0?'centro':`${hotspot.ring} km ${hotspot.dir}`}` : 'malha indisponível';
-    el('riskSummary').textContent=`Índice V5 ${Math.round(overall)}/100 • confiança ${base.confidence}% (${confidenceLabel(base.confidence)}) • setor crítico: ${hot}.`;
+    el('riskSummary').textContent=`Índice V5 ${Math.round(overall)}/100 • ${base.confidence == null ? "um modelo disponível" : "concordância " + base.confidence + "/100 (" + confidenceLabel(base.confidence) + ")"} • setor crítico: ${hot}.`;
     el('riskReasons').innerHTML=[`chuva ${Math.round(indices.rain)}/100`,`rajada ${Math.round(indices.gust)}/100`,`convecção ${Math.round(indices.conv)}/100`,hotspot?`hotspot ${Math.round(hotspot.rawThreat)}/100`:null].filter(Boolean).map(x=>`<span class="chip">${x}</span>`).join('');
     const eyebrow=document.querySelector('.risk-copy .eyebrow');
     if (eyebrow) eyebrow.textContent='RISCO NUMÉRICO V5 • 6 H';
@@ -309,7 +312,7 @@
     el('v4RainIndex').textContent=`${Math.round(v.indices.rain)}`;
     el('v4GustIndex').textContent=`${Math.round(v.indices.gust)}`;
     el('v4ConvIndex').textContent=`${Math.round(v.indices.conv)}`;
-    el('v4Confidence').textContent=`${v.confidence}%`;
+    el('v4Confidence').textContent=v.confidence == null ? "—" : `${v.confidence}/100`;
     el('v4Hotspot').textContent=hotspot ? (hotspot.ring===0?'Centro':`${hotspot.ring} km ${hotspot.dir}`) : '—';
     el('v4HotThreat').textContent=hotspot ? `${Math.round(hotspot.rawThreat)}/100` : '—';
     el('v4HotCape').textContent=hotspot ? fmt(hotspot.capeMax,0,' J/kg') : '—';
@@ -323,19 +326,19 @@
     const sample=Math.min(sampleRain,sampleGust);
     const officialActive = ["rain","gust"].some(metric => window.RADAR_V5_WEIGHTS?.[data.city.id]?.[metric]?.active === true);
     el('v4History').textContent=officialActive ? `${sample} amostras locais • pesos oficiais V5 ativos quando disponíveis` : `${sample} amostras locais provisórias • pesos mantidos nos valores iniciais`;
-    el('v4Status').textContent=spatial ? '33 pontos • 0–100 km' : 'malha indisponível';
+    el('v4Status').textContent=spatial ? `${spatial.summaries.length}/33 pontos • 0–100 km` : 'malha indisponível';
     updateRiskUI(data,spatial);
   }
 
   async function run(data) {
-    if (!data?.city || data.city.id!==cityNow().id) return;
+    if (!data?.city || data!==lastData || data.city.id!==cityNow().id || cachedForecast) return;
     const city=data.city;
     savePredictions(data);
     const skillPromise=verifyMatured(city);
     let spatial=null;
     try { spatial=await loadSpatial(city); } catch (e) { console.warn('V4 espacial',e); }
     const skill=await skillPromise;
-    if (city.id!==cityNow().id) return;
+    if (city.id!==cityNow().id || data!==lastData || cachedForecast) return;
     renderV4(data,spatial,skill);
   }
   function schedule(data=lastData) {
@@ -349,9 +352,7 @@
   }
   if (typeof render === 'function') {
     const originalRender=render;
-    render=function(data,cached=false){ originalRender(data,cached); schedule(data); };
+    render=function(data,cached=false){ originalRender(data,cached); if (!cached) schedule(data); };
   }
-  el('citySelect')?.addEventListener('change',()=>setTimeout(()=>schedule(lastData),180));
-  el('refreshBtn')?.addEventListener('click',()=>setTimeout(()=>schedule(lastData),250));
-  setTimeout(()=>{ if (typeof lastData!=='undefined' && lastData) schedule(lastData); },500);
+  document.addEventListener('radar:city',()=>{ ++spatialToken; clearTimeout(refreshTimer); });
 })();

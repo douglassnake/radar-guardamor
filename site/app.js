@@ -36,6 +36,30 @@ const weatherLabels = {
 
 let map, cityMarker, radarLayers = [], radarFrames = [], radarIndex = 0, radarTimer = null, radarDelay = 850;
 let lastData = null;
+let cachedForecast = false;
+function forecastQuality() {
+  const data = lastData;
+  const age = Math.floor((Date.now() - Date.parse(data?.generatedAt)) / 60000);
+  const count = Object.keys(data?.models || {}).length;
+  const ok = data?.city?.id === currentCity.id && age >= 0 && age < 30 && count;
+  $("qForecast").textContent = ok ? (cachedForecast ? "Dados salvos" : count + " de 3 modelos") : "Sem previsão recente";
+  $("qForecast").dataset.warn = String(!ok || !!cachedForecast || count < 3);
+  $("qForecastNote").textContent = ok ? Object.keys(data.models).join(" · ") + " · há " + age + " min" : "Aguardando atualização";
+  if (data && !ok) {
+    clearMainMetrics();
+    unavailable();
+  }
+}
+function unavailable() {
+  $("updated").textContent = "Previsão indisponível";
+  $("qForecast").textContent = "Sem previsão recente";
+  $("qForecast").dataset.warn = "true";
+  $("qForecastNote").textContent = "Tente atualizar em instantes";
+  $("riskLabel").textContent = "Sem dados";
+  $("riskSummary").textContent = "Não foi possível estimar o risco.";
+  renderRainNext2([]);
+  renderRainNext5([]);
+}
 let loadToken = 0;
 let overviewMode = "all";
 let overviewToken = 0;
@@ -197,21 +221,29 @@ async function loadWeather() {
     });
     const [current, pairs] = await Promise.all([fetchCurrent(city), Promise.all(modelPromises)]);
     if (myToken !== loadToken || city.id !== currentCity.id) return;
-    const models = Object.fromEntries(pairs.filter(([,v]) => v));
+    const models = Object.fromEntries(pairs.filter(([,v]) => {
+      const rows = getFutureRows(v, 6);
+      return rows.length === 6 && rows.every((row,i) =>
+        Date.parse(row.time + "Z") === Math.floor(Date.parse(zonedMinuteKey()+"Z")/3600000 + i + 1)*3600000 &&
+        [row.precipitation, row.wind_gusts_10m, row.cape].every(x => num(x) !== null && num(x) >= 0));
+    }));
     if (!Object.keys(models).length) throw new Error("Nenhum modelo meteorológico respondeu");
     lastData = buildConsensus(current, models, city);
     render(lastData);
-    localStorage.setItem(cityCacheKey(city), JSON.stringify(lastData));
+    try { localStorage.setItem(cityCacheKey(city), JSON.stringify(lastData)); } catch { /* Uso sem cache */ }
   } catch (err) {
     console.error(err);
     if (myToken !== loadToken || city.id !== currentCity.id) return;
-    const cached = localStorage.getItem(cityCacheKey(city));
-    if (cached) {
-      lastData = JSON.parse(cached);
+    let cached;
+    try { cached = JSON.parse(localStorage.getItem(cityCacheKey(city))); } catch {}
+    const age = Date.now() - Date.parse(cached?.generatedAt);
+    if (cached?.city?.id === city.id && cached?.qualityVersion === 23 &&
+        age >= 0 && age < 1800000 && cached.hourly?.[0]?.time > zonedMinuteKey()) {
+      lastData = cached;
       render(lastData, true);
     } else {
-      $("updated").textContent = "Não foi possível carregar os dados";
-      $("riskSummary").textContent = "Confira sua conexão e tente novamente.";
+      clearMainMetrics();
+      unavailable();
     }
   } finally {
     if (myToken === loadToken) $("refreshBtn").disabled = false;
@@ -255,7 +287,7 @@ function buildConsensus(currentRaw, rawModels, city) {
     };
   });
   const rainNext5Days = getRainNext5Days(currentRaw, 5);
-  return {generatedAt:new Date().toISOString(), city, current:currentRaw.current || {}, models, consensus, hourly, rainNext2, rainNext5Days, risk:calculateRisk(consensus, models)};
+  return {qualityVersion:23,generatedAt:new Date().toISOString(), city, current:currentRaw.current || {}, models, consensus, hourly, rainNext2, rainNext5Days, risk:calculateRisk(consensus, models)};
 }
 function calculateRisk(c, models = {}) {
   let score = 0;
@@ -378,6 +410,8 @@ function renderRainNext5(rows = []) {
 }
 
 function render(data, cached = false) {
+  cachedForecast = cached;
+  forecastQuality();
   const {current:c, consensus:n, risk, models, hourly} = data;
   renderRainNext2(data.rainNext2 || []);
   renderRainNext5(data.rainNext5Days || []);
@@ -421,6 +455,13 @@ function updateCityUI(moveMap = true) {
   const fav = favoriteIds().includes(currentCity.id);
   $("favoriteBtn").textContent = fav ? "★" : "☆";
   $("favoriteBtn").classList.toggle("is-favorite", fav);
+  if (moveMap) {
+    setPendingRain(null);
+    $("rainMm").value = "";
+    $("rainNoteFeedback").textContent = "";
+    renderRainNotes();
+    document.dispatchEvent(new Event("radar:city"));
+  }
   if (moveMap && map) {
     map.setView([currentCity.lat, currentCity.lon], 7);
     if (cityMarker) cityMarker.setLatLng([currentCity.lat,currentCity.lon]).bindTooltip(currentCity.name);
@@ -437,6 +478,16 @@ async function selectCity(id) {
   await loadWeather();
 }
 function clearMainMetrics() {
+  lastData = null;
+  $("qForecast").textContent = "Consultando modelos…";
+  $("qForecastNote").textContent = "ECMWF · GFS · ICON";
+  $("riskBadge").className = "risk-badge";
+  for (const id of ["riskLevel","tempNow","humidityNow","windNow","gustNow","weatherText",
+    "rain6","gust6","cape6","dew6","v4Confidence","v4RainIndex","v4GustIndex","v4ConvIndex",
+    "v4Hotspot","v4HotThreat","v4HotCape","v4HotGust","v4HotRain","v4History","v4Status","v5Peak","v5Return"]) {
+    if ($(id)) $(id).textContent = "—";
+  }
+  for (const id of ["models","hourlyRows","v4WeightRows"]) $(id).replaceChildren();
   $("updated").textContent = "Atualizando modelos…";
   if ($("rain2hSummary")) $("rain2hSummary").textContent = "calculando…";
   if ($("rain2hGrid")) $("rain2hGrid").innerHTML = `
@@ -527,6 +578,7 @@ function addSearchResult(r) {
   currentCity = cities.find(c => c.id === id) || city;
   $("citySelect").value = currentCity.id;
   updateCityUI(true);
+  clearMainMetrics();
   $("addCityDialog").close();
   loadWeather();
   loadCityOverview();
@@ -657,12 +709,24 @@ function saveRainNotes(notes) {
 function renderRainNotes() {
   const box = $("rainNoteHistory");
   if (!box) return;
-  const notes = loadRainNotes().slice(0, 5);
+  const notes = loadRainNotes().filter(n => n.cityId ? n.cityId === currentCity?.id : n.city === currentCity?.name).slice(0, 5);
   if (!notes.length) {
     box.innerHTML = '<span class="quick-empty">Nenhuma observação registrada.</span>';
     return;
   }
-  box.innerHTML = notes.map(n => `<div class="quick-history-row"><span class="${n.rained ? "rain-yes" : "rain-no"}">${n.rained ? "Choveu" : "Não choveu"}</span><strong>${n.time}</strong><small>${n.date}</small></div>`).join("");
+  box.replaceChildren(...notes.map(n => {
+    const row = document.createElement("div");
+    row.className = "quick-history-row";
+    const label = document.createElement("span");
+    label.className = n.rained ? "rain-yes" : "rain-no";
+    label.textContent = (n.rained ? "Choveu" : "Não choveu") +
+      (Number.isFinite(n.mm) ? " · " + n.mm.toLocaleString("pt-BR") + " mm" : "");
+    const time = document.createElement("strong"), date = document.createElement("small");
+    time.textContent = n.time;
+    date.textContent = n.date;
+    row.append(label,time,date);
+    return row;
+  }));
 }
 function setPendingRain(value) {
   pendingRainValue = value;
@@ -674,9 +738,16 @@ function saveQuickRainNote() {
     $("rainNoteFeedback").textContent = "Escolha Sim ou Não.";
     return;
   }
+  const field = $("rainMm");
+  const mm = field.value === "" ? null : field.valueAsNumber;
+  if (!field.validity.valid || (mm !== null && (mm > 0) !== (pendingRainValue === "sim"))) {
+    $("rainNoteFeedback").textContent = "Confira o volume e a opção de chuva escolhida.";
+    return;
+  }
   const time = $("rainTime").value || rainNowTime();
   const now = new Date();
   const note = {
+    mm, cityId: currentCity.id,
     rained: pendingRainValue === "sim",
     time,
     date: now.toLocaleDateString("pt-BR"),
@@ -686,6 +757,7 @@ function saveQuickRainNote() {
   const notes = loadRainNotes();
   notes.unshift(note);
   saveRainNotes(notes);
+  field.value = "";
   $("rainNoteFeedback").textContent = `Salvo: ${note.rained ? "choveu" : "não choveu"} às ${time}.`;
   renderRainNotes();
 }
@@ -693,7 +765,6 @@ $("rainYes")?.addEventListener("click", () => setPendingRain("sim"));
 $("rainNo")?.addEventListener("click", () => setPendingRain("nao"));
 $("saveRainNote")?.addEventListener("click", saveQuickRainNote);
 if ($("rainTime")) $("rainTime").value = rainNowTime();
-renderRainNotes();
 
 $("refreshBtn").addEventListener("click", () => { loadWeather(); loadRadar(); loadCityOverview(); });
 $("citySelect").addEventListener("change", e => selectCity(e.target.value));
@@ -713,10 +784,12 @@ $("aboutRisk").addEventListener("click", () => $("riskDialog").showModal());
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => $(b.dataset.close).close()));
 
 populateCitySelect();
+renderRainNotes();
+setInterval(forecastQuality, 60000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.warn);
-initMap();
+// O mapa e seu temporizador são inicializados por visual.js.
 loadWeather();
 loadCityOverview();
 setInterval(loadWeather, 5*60*1000);
-setInterval(loadRadar, 10*60*1000);
+
 setInterval(loadCityOverview, 10*60*1000);

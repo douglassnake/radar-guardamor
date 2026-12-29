@@ -57,17 +57,17 @@
     const official=document.querySelector('.official-card');
     if(official && official.nextElementSibling!==radar) official.insertAdjacentElement('afterend',radar);
     const title=radar.querySelector('.section-title h2');
-    setTextIfChanged(title,'Nosso radar em tempo real');
+    setTextIfChanged(title,'Radar de precipitação');
     const card=radar.querySelector('.radar-card');
     if(card && !document.getElementById('ownRadarIdentity')){
       const identity=document.createElement('div');
       identity.id='ownRadarIdentity';
       identity.className='own-radar-identity';
-      identity.innerHTML='<div><strong>RADAR GUARDA-MOR</strong><span>visualização própria dentro do aplicativo</span></div><span class="own-radar-live">● AO VIVO</span>';
+      identity.innerHTML='<div><strong>IMAGEM DE RADAR</strong><span>RainViewer · horário de Brasília</span></div><span id="radarAge" class="own-radar-live">Consultando…</span>';
       card.insertBefore(identity,card.firstChild);
     }
     const source=card?.querySelector('.source-note');
-    setTextIfChanged(source,'Radar próprio do aplicativo. Mapa e animação são renderizados aqui; os ecos de precipitação usam a API RainViewer. SIGMA/FORTRACC ficam apenas como validação oficial opcional.');
+    setTextIfChanged(source,'Ecos e cobertura nominal do RainViewer. A máscara de cobertura não confirma o funcionamento de cada radar. Mapa © colaboradores do OpenStreetMap.');
 
     const cptec=$('cptecPanel');
     const cptecTitle=cptec?.querySelector('.section-title h2');
@@ -104,7 +104,7 @@
 
   function boundsFor(city){
     const host=$('map');
-    const w=Math.max(320,host?.clientWidth||680), h=Math.max(280,host?.clientHeight||330);
+    const w=(host?.clientWidth||680), h=(host?.clientHeight||330);
     const c=mercatorTile(city.lat,city.lon,ZOOM);
     const left=c.x*TILE-w/2, top=c.y*TILE-h/2;
     return {w,h,left,top,x0:Math.floor(left/TILE),x1:Math.floor((left+w)/TILE),y0:Math.floor(top/TILE),y1:Math.floor((top+h)/TILE),n:c.n};
@@ -122,11 +122,12 @@
     return {b,tiles:out};
   }
 
-  function tileImg(src,t){
+  function tileImg(src,t,cors=false){
     const img=document.createElement('img');
     img.className='own-radar-tile';
     img.alt=''; img.decoding='async'; img.loading='eager'; img.draggable=false;
     img.style.left=`${t.left}px`; img.style.top=`${t.top}px`;
+    if(cors) img.crossOrigin='anonymous';
     img.src=src;
     return img;
   }
@@ -139,29 +140,98 @@
     baseKey=key; baseLayer.innerHTML='';
     const {tiles}=tileList(city);
     tiles.forEach(t=>{
-      const sub='abcd'[(t.x+t.y)%4];
-      const primary=`https://${sub}.basemaps.cartocdn.com/light_all/${ZOOM}/${t.x}/${t.y}.png`;
-      const fallback=`https://tile.openstreetmap.org/${ZOOM}/${t.x}/${t.y}.png`;
-      const img=tileImg(primary,t);
-      let triedFallback=false;
-      img.onerror=()=>{ if(!triedFallback){triedFallback=true;img.src=fallback;} };
+      const img=tileImg(`https://tile.openstreetmap.org/${ZOOM}/${t.x}/${t.y}.png`,t);
       baseLayer.appendChild(img);
     });
+    loadCoverage(city,tiles);
     if(marker){
       const name=marker.querySelector('.own-radar-name');
       if(name) name.textContent=city.name||'Guarda-Mor';
     }
   }
 
+  let coverageLayer, coverageToken=0, loadSerial=0, frameInfo=null;
+  let coverageState="pending";
+
+  function coverageLabel(state) {
+    coverageState=state;
+    const labels={
+      pending:"Verificando cobertura…", unknown:"Cobertura não confirmada",
+      outside:"Centro fora da cobertura", inside:"Centro na cobertura nominal"
+    };
+    $('qCoverage').textContent=labels[state];
+    $('coverageLegend').textContent=labels[state]+" · Áreas escuras ficam fora da cobertura nominal. Falta de imagem não indica tempo seco.";
+    radarQuality();
+  }
+
+  function loadCoverage(city,tiles){
+    const token=++coverageToken;
+    coverageLayer.replaceChildren();
+    $('coverageLegend').dataset.partial="false";
+    coverageLabel("pending");
+    const point=mercatorTile(city.lat,city.lon,ZOOM);
+    const x=Math.floor(point.x), y=Math.floor(point.y);
+    for(const t of tiles){
+      const center=t.x===x && t.y===y;
+      const img=tileImg(`https://tilecache.rainviewer.com/v2/coverage/0/${TILE}/${ZOOM}/${t.x}/${t.y}/0/0_0.png`,t,true);
+      const timer=setTimeout(()=>failed(),8000);
+      const failed=()=>{
+        clearTimeout(timer);
+        if(token!==coverageToken) return;
+        img.remove();
+        if(center) coverageLabel("unknown");
+        else $('coverageLegend').dataset.partial="true";
+        radarQuality();
+      };
+      img.onerror=failed;
+      img.onload=()=>{
+        clearTimeout(timer);
+        if(token!==coverageToken || !img.isConnected || !center) return;
+        try{
+          const canvas=document.createElement('canvas');
+          canvas.width=canvas.height=1;
+          const ctx=canvas.getContext('2d');
+          ctx.drawImage(img, Math.floor((point.x-x)*img.naturalWidth),
+            Math.floor((point.y-y)*img.naturalHeight),1,1,0,0,1,1);
+          const alpha=ctx.getImageData(0,0,1,1).data[3];
+          coverageLabel(alpha>127 ? "outside" : alpha===0 ? "inside" : "unknown");
+        }catch{ failed(); }
+      };
+      coverageLayer.appendChild(img);
+    }
+  }
+
+  function radarQuality(){
+    const el=$('qRadar'), badge=$('radarAge');
+    if(!el || !badge) return;
+    const f=frameInfo;
+    const age=f ? Math.floor((Date.now()/1000-f.time)/60) : null;
+    let label="Consultando…", warn=true;
+    if(f){
+      if(!f.center) label=f.ok ? "Centro sem imagem" : "Sem imagem";
+      else if(f.ok<f.total) label="Imagem parcial";
+      else if(!f.latest) label="Histórico";
+      else if(age>25) label="Atrasado";
+      else { label="Imagem recente"; warn=coverageState!=="inside"; }
+      if(f.ok) label+=" · "+age+" min";
+    }
+    el.textContent=badge.textContent=label;
+    el.dataset.warn=badge.dataset.warn=String(warn);
+    const partial=$('coverageLegend').dataset.partial==="true";
+    $('coverageLegend').textContent=$('qCoverage').textContent+
+      (partial ? " · Máscara incompleta" : "")+
+      " · Áreas escuras indicam regiões fora da cobertura nominal. Falta de imagem não indica tempo seco.";
+  }
+
   function loadRadarTile(url,t,layer){
     return new Promise(resolve=>{
       const img=tileImg(url,t);
       let done=false;
-      const finish=ok=>{if(done)return;done=true;resolve(ok);};
+      const finish=ok=>{if(done)return;done=true;clearTimeout(timer);if(!ok) img.remove();resolve(ok);};
       img.onload=()=>finish(true);
       img.onerror=()=>{img.remove();finish(false);};
       layer.appendChild(img);
-      setTimeout(()=>finish(false),7000);
+      const timer=setTimeout(()=>finish(false),7000);
     });
   }
 
@@ -176,33 +246,52 @@
     const target=front==='A'?radarB:radarA;
     const visible=front==='A'?radarA:radarB;
     target.innerHTML=''; target.style.opacity='0';
-    const loading=$('ownRadarLoading'); if(loading) loading.hidden=false;
+    const loading=$('ownRadarLoading'); if(loading){loading.hidden=false; loading.textContent='Carregando radar…';}
     const jobs=tiles.map(t=>loadRadarTile(`${f.host}${f.path}/256/${ZOOM}/${t.x}/${t.y}/2/1_0.png`,t,target));
     const results=await Promise.all(jobs);
     if(token!==renderToken) return;
     const ok=results.filter(Boolean).length;
+    const point=mercatorTile(city.lat,city.lon,ZOOM);
+    const center=tiles.findIndex(t=>t.x===Math.floor(point.x)&&t.y===Math.floor(point.y));
+    frameInfo={time:f.time,ok,total:tiles.length,center:results[center],latest:ownIndex===frames.length-1};
+    radarQuality();
     target.style.opacity='.76'; visible.style.opacity='0'; front=front==='A'?'B':'A';
-    if(loading) loading.hidden=true;
+    if(loading){
+      loading.hidden=!!frameInfo.center;
+      loading.textContent='Imagem indisponível no centro';
+    }
     const slider=$('radarSlider'); if(slider) slider.value=ownIndex;
-    const stamp=new Date(f.time*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const stamp=new Date(f.time*1000).toLocaleString('pt-BR',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
     const time=$('radarTime');
     if(time) time.textContent=ok?`${stamp}${ownIndex===frames.length-1?' · mais recente':''}`:`${stamp} · ecos indisponíveis`;
     if(!keepPlaying) stopOwnRadar();
   }
 
   async function ownLoadRadar(){
+    const serial=++loadSerial;
+    if (coverageState==="unknown" || $('coverageLegend').dataset.partial==="true") rebuildBase(true);
     const time=$('radarTime'); if(time) time.textContent='atualizando nosso radar…';
     try{
       const j=await fetchJSON('https://api.rainviewer.com/public/weather-maps.json',10000);
-      const frames=(j.radar?.past||[]).map(f=>({...f,host:j.host}));
+      if(serial!==loadSerial) return;
+      const frames=(j.radar?.past||[]).filter(f=>Number.isFinite(f.time) && f.time>0 &&
+        f.time<=Date.now()/1000 && f.path).sort((a,b)=>a.time-b.time).map(f=>({...f,host:j.host}));
       if(!frames.length) throw new Error('Sem quadros de radar');
       radarFrames=frames; ownIndex=frames.length-1; radarIndex=ownIndex;
       const slider=$('radarSlider'); if(slider){slider.max=frames.length-1;slider.value=ownIndex;}
-      if($('radarStart')) $('radarStart').textContent=new Date(frames[0].time*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-      if($('radarEnd')) $('radarEnd').textContent=new Date(frames.at(-1).time*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · mais recente';
+      if($('radarStart')) $('radarStart').textContent=new Date(frames[0].time*1000).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+      if($('radarEnd')) $('radarEnd').textContent=new Date(frames.at(-1).time*1000).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'})+' · mais recente';
       await renderOwnRadarFrame(ownIndex,true);
       prefetchOwnRadar();
     }catch(e){
+      if(serial!==loadSerial) return;
+      stopOwnRadar();
+      ++renderToken;
+      radarFrames=[];
+      radarA.replaceChildren(); radarB.replaceChildren();
+      frameInfo={ok:0,center:false};
+      radarQuality();
+      $('radarStart').textContent=$('radarEnd').textContent='—';
       console.warn('Nosso radar',e);
       const loading=$('ownRadarLoading'); if(loading){loading.hidden=false;loading.textContent='Fonte de radar indisponível';}
       if(time) time.textContent='nosso radar temporariamente indisponível';
@@ -252,7 +341,10 @@
     radarB=document.createElement('div'); radarB.className='own-radar-layer own-radar-rain'; radarB.style.opacity='0';
     marker=document.createElement('div'); marker.className='own-radar-marker'; marker.innerHTML='<div class="own-radar-dot"></div><div class="own-radar-name">Guarda-Mor</div>';
     const loading=document.createElement('div'); loading.id='ownRadarLoading'; loading.className='own-radar-loading'; loading.textContent='Carregando radar…';
-    stage.append(baseLayer,radarA,radarB,marker,loading); host.appendChild(stage);
+    coverageLayer=document.createElement('div');
+    coverageLayer.className='own-radar-layer';
+    coverageLayer.style.cssText='z-index:3;opacity:.52;pointer-events:none';
+    stage.append(baseLayer,radarA,radarB,coverageLayer,marker,loading); host.appendChild(stage);
     rebuildBase(true);
 
     try{
@@ -273,7 +365,16 @@
     if('ResizeObserver' in window) new ResizeObserver(()=>{rebuildBase(true);renderOwnRadarFrame(ownIndex,true);}).observe(host);
     setInterval(ownLoadRadar,10*60*1000);
     ownLoadRadar();
-    setTimeout(ownLoadRadar,1800);
+    setInterval(radarQuality,60000);
+    document.addEventListener("radar:city",()=>{
+      stopOwnRadar();
+      ++renderToken;
+      frameInfo=null;
+      radarA.replaceChildren(); radarB.replaceChildren();
+      rebuildBase(true);
+      if(radarFrames.length) renderOwnRadarFrame(radarFrames.length-1,true);
+      else ownLoadRadar();
+    });
   }
 
   function applyVisuals(){
