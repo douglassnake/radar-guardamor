@@ -26,3 +26,27 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Validar layout e interações em 4 larguras
         run: python scripts/test_web_dashboard.py
+
+      - name: Conferir disponibilidade externa do radar de Guarda-Mor
+        if: always()
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+          from functools import partial
+          from threading import Thread
+          server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory="site"))
+          Thread(target=server.serve_forever,daemon=True).start()
+          with sync_playwright() as p:
+              b=p.chromium.launch()
+              page=b.new_page(viewport=dict(width=390,height=900), service_workers="block")
+              page.on("pageerror",lambda err:print(str(err)[:150]))
+              page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until="domcontentloaded")
+              page.wait_for_timeout(20000)
+              print("Qualidade",page.locator(".quality").inner_text())
+              print("Chuva",page.locator("#rain5dSummary").inner_text())
+              print("Malha",page.locator("#v4Status").inner_text())
+              b.close()
+          server.shutdown()
+          PY

@@ -90,3 +90,7 @@
   .quick-note-grid { grid-template-columns:1fr 115px; }
   .quick-note-grid .quick-save { grid-column:auto; }
 }
+.quality > div[hidden], #v5Panel[hidden] { display:none !important; }
+@media (min-width:761px) {
+  .quality:has(#qStation[hidden]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
