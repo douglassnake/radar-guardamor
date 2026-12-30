@@ -61,7 +61,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Criar projeto Android
         run: |
-          npx cap add android
+          npm run native:android:init
           npx cap sync android
           grep -q "targetSdkVersion = 36" android/variables.gradle
       - name: Gerar ícones do aplicativo
@@ -175,7 +175,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Criar projeto iOS
         run: |
-          npx cap add ios
+          npm run native:ios:init
           npx cap sync ios
       - name: Gerar ícones do aplicativo
         run: |

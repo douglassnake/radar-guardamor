@@ -1,0 +1,47 @@
+/* V24 · Comandos fixos, independentes da camada que se desloca. */
+.visual-v6 #map {height:390px; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;}
+#map.dragging {cursor:grabbing}
+#map .own-radar-stage {pointer-events:none;transform-origin:50% 50%}
+#map.dragging .own-radar-stage {will-change:transform}
+#map .own-radar-marker {transform:translate(-50%,-7px)}
+#map .own-radar-name {max-width:145px;overflow:hidden;text-overflow:ellipsis}
+#map .gps-pin .own-radar-dot {background:#00875a;box-shadow:0 0 0 6px #00ae8466}
+#map .own-radar-loading {top:75%;width:max-content;max-width:85%;font-size:12px;text-align:center}
+#map:focus-visible,.map-tools button:focus-visible,.map-nav button:focus-visible {outline:3px solid #00dcff;outline-offset:-3px}
+.map-tools {display:flex;gap:7px;padding:10px;flex-wrap:wrap}
+.map-tools[hidden] {display:none}
+.map-tools button,.map-nav button {
+  display:flex;align-items:center;justify-content:center;cursor:pointer;gap:6px;
+  min-height:42px;color:#d4edff;border:1px solid #396383;background:#092744;
+  font:600 12px/1.2 system-ui;border-radius:11px;padding:0 8px;
+}
+.map-tools button {flex:auto}
+.map-tools button[aria-pressed=true] {color:#8ff4ff;background:#0b425f;border-color:#2bb7d3}
+.map-tools button:disabled,.map-nav button:disabled {opacity:.55}
+.map-tools svg,.map-nav svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#mapMessage:not(:empty){font-size:12px;color:#ffdb95;padding:0 12px 10px;line-height:1.45}
+.map-nav {position:absolute;right:9px;top:10px;display:grid;z-index:8;overflow:hidden;border-radius:13px;background:#062540ee;box-shadow:0 2px 9px #01132952;cursor:default}
+.map-nav button {font-size:24px;width:42px;border:none;border-radius:0;background:transparent;color:white}
+.map-nav button:hover,.map-tools button:hover {background:#105685}
+#mapHome {border-top:1px solid #477190}
+#mapZoom {text-align:center;color:#96dbf4;font-size:10px;font-weight:bold}
+#mapOffset,#mapScale,.map-credit {position:absolute;z-index:7;font:600 11px/1.2 system-ui;pointer-events:none}
+#mapOffset {top:10px;left:10px;max-width:calc(100% - 77px);padding:6px 9px;border-radius:9px;background:#04213fe8;color:white;overflow-wrap:anywhere}
+#mapScale {bottom:9px;left:10px;border:solid #06223f;border-width:0 2px 2px;background:#fffd;color:#052642;text-align:center;white-space:nowrap}
+#map .map-credit {bottom:0;right:0;color:#09284a;background:#fffd;padding:3px 5px;pointer-events:auto}
+#map.off-center::after {content:"";position:absolute;z-index:6;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);width:19px;height:19px;background:linear-gradient(#072449,#072449) center/2px 100% no-repeat,linear-gradient(#072449,#072449) center/100% 2px no-repeat;filter:drop-shadow(0 0 1px white)}
+.map-rings {position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.map-rings path {fill:none;stroke-width:1.3;stroke:#00436fc9;stroke-dasharray:5 4}
+.map-rings .map-ring-halo {stroke:#fffd;stroke-width:3}
+.map-rings text {fill:white;font:600 10px system-ui}
+.map-rings rect {fill:#083858ed}
+.map-info,.map-guide {color:#accde4;font-size:11px;line-height:1.45;padding:8px 12px 0}
+.map-info strong {color:#bbf5ff}
+.map-info span:not([hidden]) {display:block}
+.map-guide summary {cursor:pointer;color:#8cdff7;min-height:22px}
+.map-guide p {margin:5px 0}
+@media (max-width:380px) {
+ .map-tools {padding:7px 5px;gap:4px}
+ .map-tools button {padding:0 5px;gap:3px;font-size:11px}
+ .map-tools svg {width:15px}
+}

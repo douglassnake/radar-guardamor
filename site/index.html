@@ -17,13 +17,13 @@
   <link rel="stylesheet" href="./theme-v17.css">
   <link rel="stylesheet" href="./native.css">
   <link rel="stylesheet" href="./dashboard.css">
+  <link rel="stylesheet" href="./radar-map.css">
   <link rel="preconnect" href="https://api.open-meteo.com">
   <link rel="preconnect" href="https://geocoding-api.open-meteo.com">
   <link rel="preconnect" href="https://api.rainviewer.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link rel="preconnect" href="https://servicos.cptec.inpe.br">
   <link rel="preconnect" href="https://sigma.cptec.inpe.br">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIINfQ3ynxJ8HrAd4GAmoovYB1Zg4R0PA=" crossorigin="">
   <title>Radar Guarda-Mor</title>
 </head>
 <body>
@@ -203,7 +203,35 @@
     <section class="dashboard-radar">
       <div class="section-title"><h2>Radar observado</h2><span id="radarTime" class="muted">última imagem</span></div>
       <div class="radar-card glass">
-        <div id="map" aria-label="Mapa de radar meteorológico"></div>
+        <div id="mapControls" class="map-tools" hidden>
+          <button type="button" id="mapCity" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Cidade</button>
+          <button type="button" id="mapGPS" aria-pressed="false" aria-describedby="mapPrivacy">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>Minha posição</button>
+          <button type="button" id="mapRings" aria-pressed="true" title="Anéis de 10, 25, 50 e 100 km">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Anéis</button>
+        </div>
+        <div id="mapMessage" role="status"></div>
+        <div id="map" tabindex="0" role="region" aria-label="Mapa de radar meteorológico" aria-describedby="mapHelp">
+          <div class="map-nav">
+            <button type="button" id="mapIn" aria-label="Aproximar mapa">+</button>
+            <span id="mapZoom" aria-live="polite"></span>
+            <button type="button" id="mapOut" aria-label="Afastar mapa">−</button>
+            <button type="button" id="mapHome" aria-label="Recentralizar mapa" title="Voltar à referência">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="4"/></svg>
+            </button>
+          </div>
+          <span id="mapOffset"></span><span id="mapScale"></span>
+          <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+        </div>
+        <div class="map-info">
+          <strong id="mapReference"></strong>
+          <span id="mapZoomNote" hidden>Ecos ampliados sem ganho de resolução.</span>
+        </div>
+        <details class="map-guide"><summary>Como navegar e medir distâncias</summary>
+          <p id="mapHelp">Arraste o mapa. Use dois dedos, os botões + e − ou Ctrl com a roda do mouse. Com o mapa em foco, use as setas e Home. A mira mede a distância em linha reta até a referência. Os anéis marcam 10, 25, 50 e 100 km.</p>
+          <p id="mapPrivacy">Minha posição faz uma leitura única. Os mapas carregam pela área visível. A previsão continua vinculada à cidade. Toque em Cidade para descartar a posição.</p>
+        </details>
         <p id="coverageLegend" class="coverage-legend">Verificando cobertura do radar…</p>
         <div class="radar-timeline-labels"><span id="radarStart">—</span><span id="radarEnd">mais recente</span></div>
         <input id="radarSlider" class="radar-slider" aria-label="Linha do tempo do radar" type="range" min="0" max="0" value="0">
@@ -266,19 +294,19 @@
     </dialog>
 
     <footer>
-      <p>Radar Guarda-Mor • V23 • ciência a favor da sua segurança</p>
+      <p>Radar Guarda-Mor • V24 • ciência a favor da sua segurança</p>
       <p>Observação/nowcasting: CPTEC/INPE SIGMA + FORTRACC. Previsão: Open-Meteo / ECMWF / NOAA-GFS / DWD-ICON. Mapa rápido: RainViewer. Base cartográfica: OpenStreetMap.</p>
       <p>Em emergência: Defesa Civil 199 • Bombeiros 193.</p>
       <p><a href="./privacy.html">Política de Privacidade</a> • <a href="./support.html">Suporte</a></p>
     </footer>
   </main>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="./native.js"></script>
   <script src="./app.js"></script>
   <script src="./cptec.js"></script>
   <script src="./v4.js"></script>
   <script src="./v5.js"></script>
+  <script src="./radar-map.js"></script>
   <script src="./visual.js"></script>
 </body>
 </html>
