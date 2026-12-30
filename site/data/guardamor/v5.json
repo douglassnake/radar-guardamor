@@ -1,7 +1,7 @@
 {
   "version": "5.2",
   "release": 23,
-  "generated_at": "2026-12-30T13:41:00.727396+00:00",
+  "generated_at": "2026-12-30T14:24:04.706294+00:00",
   "city": {
     "id": "guarda-mor-mg",
     "name": "Guarda-Mor",
@@ -176,7 +176,7 @@
     }
   },
   "counts": {
-    "queue": 6,
+    "queue": 12,
     "verifications": 1768,
     "official_rain": 0,
     "official_gust": 0
@@ -186,19 +186,19 @@
       "targets": [
         {
           "lead": 3,
-          "target": "2026-12-30T13:00",
+          "target": "2026-12-30T14:00",
           "rain": 0.0,
-          "gust": 23.4,
-          "cape": 1540.0,
-          "dew": 18.8
+          "gust": 21.2,
+          "cape": 1420.0,
+          "dew": 18.3
         },
         {
           "lead": 6,
-          "target": "2026-12-30T16:00",
+          "target": "2026-12-30T17:00",
           "rain": 0.0,
-          "gust": 18.0,
-          "cape": 1330.0,
-          "dew": 18.1
+          "gust": 17.3,
+          "cape": 1360.0,
+          "dew": 18.7
         }
       ]
     },
@@ -206,19 +206,19 @@
       "targets": [
         {
           "lead": 3,
-          "target": "2026-12-30T13:00",
+          "target": "2026-12-30T14:00",
           "rain": 0.0,
           "gust": 19.8,
-          "cape": 390.0,
-          "dew": 15.5
+          "cape": 320.0,
+          "dew": 14.1
         },
         {
           "lead": 6,
-          "target": "2026-12-30T16:00",
+          "target": "2026-12-30T17:00",
           "rain": 0.0,
-          "gust": 20.2,
-          "cape": 360.0,
-          "dew": 14.0
+          "gust": 19.4,
+          "cape": 460.0,
+          "dew": 15.0
         }
       ]
     },
@@ -226,19 +226,19 @@
       "targets": [
         {
           "lead": 3,
-          "target": "2026-12-30T13:00",
+          "target": "2026-12-30T14:00",
           "rain": 0.0,
-          "gust": 37.4,
-          "cape": 430.0,
-          "dew": 17.9
+          "gust": 34.6,
+          "cape": 320.0,
+          "dew": 17.2
         },
         {
           "lead": 6,
-          "target": "2026-12-30T16:00",
+          "target": "2026-12-30T17:00",
           "rain": 0.0,
-          "gust": 26.6,
-          "cape": 360.0,
-          "dew": 16.5
+          "gust": 26.3,
+          "cape": 330.0,
+          "dew": 16.7
         }
       ]
     }
