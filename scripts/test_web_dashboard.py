@@ -33,6 +33,73 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+def check_map(page, width):
+    def click(button):
+        page.locator("#"+button).click()
+
+    host = page.locator("#map")
+    assert page.locator(".map-ring").count() == 4
+    click("mapRings")
+    assert page.locator(".map-ring").count() == 0
+    click("mapRings")
+    original = int(host.get_attribute("data-zoom"))
+    click("mapIn")
+    assert int(host.get_attribute("data-zoom")) == original+1
+    assert page.locator("#mapZoomNote").is_visible()
+    assert page.locator(".own-radar-base img").first.get_attribute("src").split("/")[-3] == str(original+1)
+    page.wait_for_function("qRadar.textContent.includes('recente')")
+    assert page.locator(".own-radar-rain img").first.get_attribute("src").split("/")[-5] == "7"
+    click("mapOut")
+    assert int(host.get_attribute("data-zoom")) == original
+    host.evaluate("el=>el.scrollIntoView({block:'center'})")
+    rect = host.bounding_box()
+    x, y = rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2
+    page.mouse.move(x,y)
+    page.mouse.down()
+    page.mouse.move(x+60,y+35,steps=5)
+    page.mouse.up()
+    assert "km de" in page.locator("#mapOffset").inner_text()
+    click("mapHome")
+    assert page.locator("#mapOffset").inner_text()=="Guarda-Mor"
+    host.press("ArrowRight")
+    assert "km de" in page.locator("#mapOffset").inner_text()
+    host.press("Home")
+    if width==390:
+        # Dois dedos, sem dados de localização reais.
+        host.evaluate("el=>el.scrollIntoView({block:'center'})")
+        rect = host.bounding_box()
+        x, y = rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2
+        session = page.context.new_cdp_session(page)
+        session.send("Emulation.setTouchEmulationEnabled", {"enabled":True,"maxTouchPoints":2})
+        for action, gap in [("touchStart",35),("touchMove",55),("touchMove",75),("touchEnd",0)]:
+            points=[dict(x=x+direction*gap,y=y,id=i+1) for i,direction in enumerate([-1,1])] if gap else []
+            session.send("Input.dispatchTouchEvent", dict(type=action,touchPoints=points))
+        page.wait_for_function("document.getElementById('map').dataset.zoom == "+str(original+1),timeout=5000)
+        session.detach()
+        click("mapCity")
+    if width in (390,1440):
+        click("radarPrev")
+        page.wait_for_function("qRadar.textContent.includes('Histórico')")
+        click("radarPlay")
+        page.wait_for_function("qRadar.textContent.includes('recente')")
+        click("radarPlay")
+        assert "Animar" in page.locator("#radarPlay").inner_text()
+    assert page.evaluate("window.locationCalls") == 0
+    click("mapGPS")
+    assert "negada" in page.locator("#mapMessage").inner_text()
+    assert page.locator(".own-radar-name").inner_text()=="Guarda-Mor"
+    page.evaluate("window.gpsMode='allow'")
+    click("mapGPS")
+    page.locator(".gps-pin").wait_for(timeout=4000)
+    assert "Minha posição" in page.locator(".own-radar-name").inner_text()
+    assert "Guarda-Mor" in page.locator("#mapReference").inner_text()
+    assert page.locator("#citySelect").input_value()=="guarda-mor-mg"
+    assert page.evaluate("!JSON.stringify(localStorage).includes('-18.123456')")
+    click("mapCity")
+    assert page.locator(".gps-pin").count() == 0
+    assert page.locator(".own-radar-name").inner_text()=="Guarda-Mor"
+
+
 def main():
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(SITE)))
     Thread(target=server.serve_forever, daemon=True).start()
@@ -79,6 +146,14 @@ def main():
                                               service_workers="block")
                 context.route("**/*", mock)
                 page = context.new_page()
+                page.add_init_script("""window.locationCalls=0;
+                Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(ok,err){
+                    window.locationCalls++;
+                    const resolve=()=>ok({coords:{latitude:-18.123456,longitude:-47.654321,accuracy:7}});
+                    if(window.gpsMode==='allow') resolve();
+                    else if(window.gpsMode==='late') window.delayed=resolve;
+                    else err({code:1});
+                }}});""")
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(base, wait_until="domcontentloaded", timeout=30000)
@@ -105,6 +180,7 @@ def main():
                 page.wait_for_function("qForecast.textContent.includes('3 de 3') && qRain.textContent.includes('0,0 mm')")
                 page.wait_for_function("document.getElementById('qRadar').textContent.includes('recente')")
                 page.wait_for_function("document.getElementById('qCoverage').textContent.includes('fora')")
+                check_map(page,width)
                 page.locator("#rainYes").click()
                 page.locator("#rainMm").fill("8.5")
                 page.locator("#saveRainNote").click()
@@ -133,11 +209,15 @@ def main():
                 page.locator("#installHelp").click()
                 assert page.locator("#installDialog").is_visible()
                 page.locator('#installDialog [data-close="installDialog"]').click()
+                page.evaluate("window.gpsMode='late'")
+                page.locator("#mapGPS").click()
                 scenario.update(mask_error=True)
                 page.locator("#citySelect").select_option("paracatu-mg")
                 page.wait_for_function("document.getElementById('appTitle').textContent.includes('Paracatu')")
                 page.locator("#rain5dGrid .rain-day-track").first.wait_for(timeout=20000)
                 page.wait_for_function("qCoverage.textContent.includes('não confirmada')")
+                page.evaluate("window.delayed()")
+                assert page.locator(".gps-pin").count()==0
                 assert page.locator("#qStation").is_hidden()
                 assert "8,5 mm" not in page.locator("#rainNoteHistory").inner_text()
                 assert page.locator(".own-radar-name").inner_text() == "Paracatu"
