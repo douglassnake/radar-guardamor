@@ -93,6 +93,7 @@
       marker.classList.toggle('gps-pin',gps);
       const name=gps ? 'Minha posição' : origin.name;
       marker.querySelector('.own-radar-name').textContent=name;
+      $('mapRingKey').hidden=!rings;
       const km=distance(origin,invert(center));
       $('mapOffset').textContent=km<.05 ? name : km.toLocaleString('pt-BR',{maximumFractionDigits:1})+' km de '+(gps?'minha posição':name);
       host.classList.toggle('off-center',km>.05);
@@ -110,8 +111,8 @@
         svg('path',{d,class:'map-ring-halo'});
         svg('path',{d,class:'map-ring'});
         const candidates=[0,16,112,32,96,48,80,64];
-        const label=candidates.map(j=>points[(j+[32,112,16,0][i])%128])
-          .find(([a,b])=>a>29 && a<w-42 && b>13 && b<h-23 && Math.hypot(a-x,b-y)>13 && !(b>y && b<y+36 && Math.abs(a-x)<67));
+        const label=candidates.map(j=>points[(j+[0,96,32,112][i])%128])
+          .find(([a,b])=>a>29 && a<w-30 && b>13 && b<h-30 && (a<w-75 || b>168) && (b>45 || a>w/2+65) && (Math.abs(a-x)>32 || Math.abs(b-y)>16) && !(b>y && b<y+36 && Math.abs(a-x)<67));
         if(label){
           const [a,b]=label, width=radius===100?47:41;
           svg('rect',{x:a-width/2,y:b-8,rx:6,width,height:16});

@@ -37,6 +37,7 @@
 .map-rings rect {fill:#083858ed}
 .map-info,.map-guide {color:#accde4;font-size:11px;line-height:1.45;padding:8px 12px 0}
 .map-info strong {color:#bbf5ff}
+#mapRingKey {color:#a6e6ff;letter-spacing:.25px}
 .map-info span:not([hidden]) {display:block}
 .map-guide summary {cursor:pointer;color:#8cdff7;min-height:22px}
 .map-guide p {margin:5px 0}
