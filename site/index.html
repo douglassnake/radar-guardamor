@@ -203,6 +203,26 @@
     <section class="dashboard-radar">
       <div class="section-title"><h2>Radar observado</h2><span id="radarTime" class="muted">última imagem</span></div>
       <div class="radar-card glass">
+        <section class="echo" id="echoPanel" aria-labelledby="echoTitle">
+          <div class="echo-line"><b>TRAJETÓRIA DA CHUVA</b><span id="echoTime"></span></div>
+          <div role="status" aria-live="polite" aria-atomic="true">
+            <h3 id="echoTitle">Consultando o radar…</h3>
+            <p id="echoNote"></p>
+          </div>
+          <dl id="echoStats" hidden>
+            <div><dt>Distância da borda</dt><dd id="echoDistance"></dd></div>
+            <div><dt>Movimento</dt><dd id="echoDirection"></dd></div>
+            <div><dt>Velocidade</dt><dd id="echoSpeed"></dd></div>
+            <div><dt>Intensidade do eco</dt><dd id="echoPeak"></dd></div>
+            <div><dt>Chegada estimada</dt><dd id="echoETA"></dd></div>
+            <div><dt>Confiança</dt><dd id="echoConfidence"></dd></div>
+          </dl>
+          <details><summary>Como interpretar a trajetória</summary>
+            <p>O rastreamento usa a cidade selecionada, mesmo com o GPS ligado. Compara os três quadros mais recentes do RainViewer em um raio de 100 km. A linha contínua liga os centros observados e a tracejada projeta o movimento. As linhas aparecem apenas no quadro mais recente.</p>
+            <p>A janela estima quando a borda pode entrar em um raio de 5 km do centro nos 60 minutos após o último quadro. Os horários das imagens são de geração. A intensidade indica refletividade do radar. Ecos podem mudar ou se dissipar antes de chegar ao solo.</p>
+            <p>A confiança descreve a regularidade do movimento. Esta estimativa experimental não altera o índice de risco. Consulte os avisos oficiais.</p>
+          </details>
+        </section>
         <div id="mapControls" class="map-tools" hidden>
           <button type="button" id="mapCity" aria-pressed="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Cidade</button>
@@ -295,7 +315,7 @@
     </dialog>
 
     <footer>
-      <p>Radar Guarda-Mor • V24 • ciência a favor da sua segurança</p>
+      <p>Radar Guarda-Mor • V25 • ciência a favor da sua segurança</p>
       <p>Observação/nowcasting: CPTEC/INPE SIGMA + FORTRACC. Previsão: Open-Meteo / ECMWF / NOAA-GFS / DWD-ICON. Mapa rápido: RainViewer. Base cartográfica: OpenStreetMap.</p>
       <p>Em emergência: Defesa Civil 199 • Bombeiros 193.</p>
       <p><a href="./privacy.html">Política de Privacidade</a> • <a href="./support.html">Suporte</a></p>
@@ -308,6 +328,8 @@
   <script src="./v4.js"></script>
   <script src="./v5.js"></script>
   <script src="./radar-map.js"></script>
+  <script src="./tracking.js"></script>
+  <script src="./tracking-panel.js"></script>
   <script src="./visual.js"></script>
 </body>
 </html>

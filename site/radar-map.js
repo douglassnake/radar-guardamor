@@ -55,6 +55,7 @@
   }
 
   function install(host,stage,marker,cityNow,onChange) {
+    let trajectory=null;
     let origin=cityNow(), center=project(origin), zoom=initialZoom(), gpsSerial=0;
     let rings=true, gps=false, precision='', gesture=null, wheelAt=0;
     const pointers=new Map();
@@ -103,6 +104,19 @@
       $('mapScale').style.width=(unit/kmPx)+'px';
       $('mapScale').textContent=unit<1 ? Math.round(unit*1000)+' m' : unit+' km';
       overlay.replaceChildren();
+      if(trajectory){
+        const coords=trajectory.points.map(pixel);
+        const line=(pts,dashed)=>{
+          const d=pts.map(([px,py],j)=>(j?'L':'M')+px+' '+py).join(' ');
+          svg('path',{d,class:'echo-halo'});
+          svg('path',{d,class:dashed?'echo-next':'echo-past'});
+        };
+        line(coords,false);
+        if(trajectory.end) line([coords.at(-1),pixel(trajectory.end)],true);
+        for(const [i,[cx,cy]] of coords.entries()){
+          svg('circle',{cx,cy,r:i===2?5:3,fill:i===2?'#ffce51':'#47e7ff',stroke:'#062039','stroke-width':1.8});
+        }
+      }
       if(!rings) return;
       // Amostragem geodésica da circunferência antes da projeção em Mercator.
       for(const [i,radius] of [10,25,50,100].entries()) {
@@ -229,7 +243,7 @@
     };
     controls.hidden=false;
     draw();
-    return {reset,draw,get zoom(){return zoom;}, get center(){return center;},
+    return {reset,draw,setTrajectory(value){trajectory=value;draw();},get zoom(){return zoom;}, get center(){return center;},
       tiles(max=MAX){return tiles(center,zoom,Math.min(zoom,max),host.clientWidth,host.clientHeight);}};
   }
   const api={install,project,invert,distance,destination,tiles};

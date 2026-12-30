@@ -8,6 +8,8 @@ from threading import Thread
 from urllib.parse import urlparse, parse_qs
 from zoneinfo import ZoneInfo
 import base64
+import struct
+import zlib
 import json
 
 from playwright.sync_api import sync_playwright
@@ -18,6 +20,19 @@ START = NOW.replace(minute=0, second=0, microsecond=0)
 HOURS = [(START + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(24)]
 DAYS = [(NOW.date() + timedelta(days=i)).isoformat() for i in range(5)]
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==")
+# PNGs RGBA sem dependências. O centro de Guarda-Mor fica em (65,108) no bloco 47/70, Z7.
+def radar_png(offset=None):
+    def chunk(kind,data):
+        return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data))
+    raw=bytearray(256*1025)
+    if offset is not None:
+        for y in range(105,112):
+            start=y*1025+1+4*(62+offset)
+            raw[start:start+28]=bytes((255,210,0,255))*7
+    return (bytes.fromhex("89504e470d0a1a0a") + chunk(b'IHDR',struct.pack(">IIBBBBB",256,256,8,6,0,0,0))+
+            chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''))
+
+TILES=[radar_png(d) for d in (-38,-32,-26,None)]
 CURRENT = {"temperature_2m": 24, "relative_humidity_2m": 80, "precipitation": 0, "weather_code": 2,
            "wind_speed_10m": 10, "wind_direction_10m": 90, "wind_gusts_10m": 22}
 HOURLY = {"time": HOURS}
@@ -80,6 +95,7 @@ def check_map(page, width):
     if width in (390,1440):
         click("radarPrev")
         page.wait_for_function("qRadar.textContent.includes('Histórico')")
+        assert page.locator(".echo-next").count()==0
         click("radarPlay")
         page.wait_for_function("qRadar.textContent.includes('recente')")
         click("radarPlay")
@@ -128,12 +144,18 @@ def main():
             if scenario.get("radar_error"):
                 return route.abort()
             return route.fulfill(json={"host": "https://tilecache.rainviewer.com",
-                "radar": {"past": [{"time": int(NOW.timestamp())-600-scenario.get("delay",0), "path": "/mock1"},
+                "radar": {"past": [{"time": int(NOW.timestamp())-1200-scenario.get("delay",0), "path": "/mock0"},
+                                   {"time": int(NOW.timestamp())-600-scenario.get("delay",0), "path": "/mock1"},
                                    {"time": int(NOW.timestamp())-scenario.get("delay",0), "path": "/mock2"}]}},
                 headers={"Access-Control-Allow-Origin": "*"})
         if url.path.endswith(".png"):
             if "/coverage/" in url.path and scenario.get("mask_error"):
                 return route.abort()
+            if scenario.get('echo') and url.netloc=="tilecache.rainviewer.com":
+                tile=TILES[3]
+                if '/7/47/70/' in url.path and url.path.startswith('/mock'):
+                    tile=TILES[int(url.path[5])]
+                return route.fulfill(body=tile,content_type="image/png",headers={"Access-Control-Allow-Origin":"*"})
             return route.fulfill(body=PNG, content_type="image/png", headers={"Access-Control-Allow-Origin":"*"})
         return route.abort()
 
@@ -180,6 +202,15 @@ def main():
                 page.wait_for_function("qForecast.textContent.includes('3 de 3') && qRain.textContent.includes('0,0 mm')")
                 page.wait_for_function("document.getElementById('qRadar').textContent.includes('recente')")
                 page.wait_for_function("document.getElementById('qCoverage').textContent.includes('fora')")
+                page.wait_for_function("echoPanel.dataset.state === 'missing'")
+                scenario.update(echo=True)
+                page.locator("#refreshBtn").click()
+                page.wait_for_function("echoPanel.dataset.state === 'approach'", timeout=10000)
+                page.locator(".echo-next").wait_for(state="attached")
+                assert "min" in page.locator("#echoETA").inner_text()
+                assert "Para L" in page.locator("#echoDirection").inner_text()
+                assert "37 dBZ" in page.locator("#echoPeak").inner_text()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2")
                 check_map(page,width)
                 page.locator("#rainYes").click()
                 page.locator("#rainMm").fill("8.5")
@@ -189,6 +220,8 @@ def main():
                     scenario.update(station_age=150, single=True, delay=3600)
                     page.locator("#refreshBtn").click()
                     page.wait_for_function("qRadar.textContent.includes('Atrasado') && qForecast.textContent.includes('1 de 3')")
+                    assert page.locator("#echoStats").is_hidden()
+                    assert page.locator(".echo-next").count()==0
                     page.wait_for_function("qRain.textContent.includes('Sem medição')")
                     assert "um modelo" in page.locator("#riskSummary").inner_text()
                     scenario.update(offline=True, radar_error=True)
@@ -216,6 +249,9 @@ def main():
                 page.wait_for_function("document.getElementById('appTitle').textContent.includes('Paracatu')")
                 page.locator("#rain5dGrid .rain-day-track").first.wait_for(timeout=20000)
                 page.wait_for_function("qCoverage.textContent.includes('não confirmada')")
+                page.wait_for_function("echoPanel.dataset.state === 'missing'")
+                assert "Paracatu" in page.locator("#echoTitle").inner_text()
+                assert page.locator("#echoStats").is_hidden()
                 page.evaluate("window.delayed()")
                 assert page.locator(".gps-pin").count()==0
                 assert page.locator("#qStation").is_hidden()
