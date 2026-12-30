@@ -2,7 +2,8 @@
   const $ = id => document.getElementById(id);
   const clamp = (v,a=0,b=100) => Math.max(a,Math.min(b,Number(v)||0));
   const TILE = 256;
-  const ZOOM = 7;
+  const MAX_RADAR = 7;
+  let view, radarFrames = [];
   let stage = null, baseLayer = null, radarA = null, radarB = null, marker = null;
   let front = 'A', ownTimer = null, ownDelay = 850, ownIndex = 0;
   let renderToken = 0, baseKey = '';
@@ -96,30 +97,9 @@
     }
   }
 
-  function mercatorTile(lat,lon,z){
-    const n=2**z, x=(lon+180)/360*n, phi=lat*Math.PI/180;
-    const y=(1-Math.log(Math.tan(phi)+1/Math.cos(phi))/Math.PI)/2*n;
-    return {x,y,n};
-  }
-
-  function boundsFor(city){
-    const host=$('map');
-    const w=(host?.clientWidth||680), h=(host?.clientHeight||330);
-    const c=mercatorTile(city.lat,city.lon,ZOOM);
-    const left=c.x*TILE-w/2, top=c.y*TILE-h/2;
-    return {w,h,left,top,x0:Math.floor(left/TILE),x1:Math.floor((left+w)/TILE),y0:Math.floor(top/TILE),y1:Math.floor((top+h)/TILE),n:c.n};
-  }
-
-  function tileList(city){
-    const b=boundsFor(city), out=[];
-    for(let ty=b.y0;ty<=b.y1;ty++){
-      if(ty<0||ty>=b.n) continue;
-      for(let tx=b.x0;tx<=b.x1;tx++){
-        const nx=((tx%b.n)+b.n)%b.n;
-        out.push({x:nx,y:ty,left:tx*TILE-b.left,top:ty*TILE-b.top});
-      }
-    }
-    return {b,tiles:out};
+  function radarPoint(){
+    const scale=2**Math.min(view.zoom,MAX_RADAR);
+    return {x:view.center.x*scale,y:view.center.y*scale};
   }
 
   function tileImg(src,t,cors=false){
@@ -128,26 +108,26 @@
     img.alt=''; img.decoding='async'; img.loading='eager'; img.draggable=false;
     img.style.left=`${t.left}px`; img.style.top=`${t.top}px`;
     if(cors) img.crossOrigin='anonymous';
+    img.style.width=img.style.height=t.size+'px';
     img.src=src;
     return img;
   }
 
   function rebuildBase(force=false){
     if(!baseLayer) return;
-    const city=cityNow(), host=$('map');
-    const key=`${city.id||city.name}|${host?.clientWidth}|${host?.clientHeight}`;
+    const host=$('map');
+    const key=[view.center.x,view.center.y,view.zoom,host.clientWidth,host.clientHeight].join('|');
     if(!force && key===baseKey) return;
-    baseKey=key; baseLayer.innerHTML='';
-    const {tiles}=tileList(city);
-    tiles.forEach(t=>{
-      const img=tileImg(`https://tile.openstreetmap.org/${ZOOM}/${t.x}/${t.y}.png`,t);
-      baseLayer.appendChild(img);
+    baseKey=key;
+    const previous=new Map(Array.from(baseLayer.children,img=>[img.src,img]));
+    const images=view.tiles().map(t=>{
+      const url=`https://tile.openstreetmap.org/${t.z}/${t.x}/${t.y}.png`;
+      const img=previous.get(url) || tileImg(url,t);
+      img.style.left=t.left+'px'; img.style.top=t.top+'px';
+      return img;
     });
-    loadCoverage(city,tiles);
-    if(marker){
-      const name=marker.querySelector('.own-radar-name');
-      if(name) name.textContent=city.name||'Guarda-Mor';
-    }
+    baseLayer.replaceChildren(...images);
+    loadCoverage(view.tiles(MAX_RADAR));
   }
 
   let coverageLayer, coverageToken=0, loadSerial=0, frameInfo=null;
@@ -157,23 +137,23 @@
     coverageState=state;
     const labels={
       pending:"Verificando cobertura…", unknown:"Cobertura não confirmada",
-      outside:"Centro fora da cobertura", inside:"Centro na cobertura nominal"
+      outside:"Centro do mapa fora da cobertura", inside:"Centro do mapa na cobertura nominal"
     };
     $('qCoverage').textContent=labels[state];
     $('coverageLegend').textContent=labels[state]+" · Áreas escuras ficam fora da cobertura nominal. Falta de imagem não indica tempo seco.";
     radarQuality();
   }
 
-  function loadCoverage(city,tiles){
+  function loadCoverage(tiles){
     const token=++coverageToken;
     coverageLayer.replaceChildren();
     $('coverageLegend').dataset.partial="false";
     coverageLabel("pending");
-    const point=mercatorTile(city.lat,city.lon,ZOOM);
+    const point=radarPoint();
     const x=Math.floor(point.x), y=Math.floor(point.y);
     for(const t of tiles){
       const center=t.x===x && t.y===y;
-      const img=tileImg(`https://tilecache.rainviewer.com/v2/coverage/0/${TILE}/${ZOOM}/${t.x}/${t.y}/0/0_0.png`,t,true);
+      const img=tileImg(`https://tilecache.rainviewer.com/v2/coverage/0/${TILE}/${t.z}/${t.x}/${t.y}/0/0_0.png`,t,true);
       const timer=setTimeout(()=>failed(),8000);
       const failed=()=>{
         clearTimeout(timer);
@@ -240,18 +220,18 @@
     if(!stage||!frames.length) return;
     const token=++renderToken;
     ownIndex=Math.max(0,Math.min(Number(index)||0,frames.length-1));
-    try{ radarIndex=ownIndex; }catch(_){}
+
     rebuildBase();
-    const city=cityNow(), {tiles}=tileList(city), f=frames[ownIndex];
+    const tiles=view.tiles(MAX_RADAR), f=frames[ownIndex];
     const target=front==='A'?radarB:radarA;
     const visible=front==='A'?radarA:radarB;
     target.innerHTML=''; target.style.opacity='0';
     const loading=$('ownRadarLoading'); if(loading){loading.hidden=false; loading.textContent='Carregando radar…';}
-    const jobs=tiles.map(t=>loadRadarTile(`${f.host}${f.path}/256/${ZOOM}/${t.x}/${t.y}/2/1_0.png`,t,target));
+    const jobs=tiles.map(t=>loadRadarTile(`${f.host}${f.path}/256/${t.z}/${t.x}/${t.y}/2/1_0.png`,t,target));
     const results=await Promise.all(jobs);
     if(token!==renderToken) return;
     const ok=results.filter(Boolean).length;
-    const point=mercatorTile(city.lat,city.lon,ZOOM);
+    const point=radarPoint();
     const center=tiles.findIndex(t=>t.x===Math.floor(point.x)&&t.y===Math.floor(point.y));
     frameInfo={time:f.time,ok,total:tiles.length,center:results[center],latest:ownIndex===frames.length-1};
     radarQuality();
@@ -277,12 +257,12 @@
       const frames=(j.radar?.past||[]).filter(f=>Number.isFinite(f.time) && f.time>0 &&
         f.time<=Date.now()/1000 && f.path).sort((a,b)=>a.time-b.time).map(f=>({...f,host:j.host}));
       if(!frames.length) throw new Error('Sem quadros de radar');
-      radarFrames=frames; ownIndex=frames.length-1; radarIndex=ownIndex;
+      radarFrames=frames; ownIndex=frames.length-1;
       const slider=$('radarSlider'); if(slider){slider.max=frames.length-1;slider.value=ownIndex;}
       if($('radarStart')) $('radarStart').textContent=new Date(frames[0].time*1000).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
       if($('radarEnd')) $('radarEnd').textContent=new Date(frames.at(-1).time*1000).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'})+' · mais recente';
       await renderOwnRadarFrame(ownIndex,true);
-      prefetchOwnRadar();
+
     }catch(e){
       if(serial!==loadSerial) return;
       stopOwnRadar();
@@ -296,15 +276,6 @@
       const loading=$('ownRadarLoading'); if(loading){loading.hidden=false;loading.textContent='Fonte de radar indisponível';}
       if(time) time.textContent='nosso radar temporariamente indisponível';
     }
-  }
-
-  function prefetchOwnRadar(){
-    const frames=radarFrames||[]; if(frames.length<2) return;
-    const {tiles}=tileList(cityNow());
-    [ownIndex-1,ownIndex-2,0].filter(i=>i>=0&&frames[i]).forEach(i=>{
-      const f=frames[i];
-      tiles.forEach(t=>{const img=new Image();img.src=`${f.host}${f.path}/256/${ZOOM}/${t.x}/${t.y}/2/1_0.png`;});
-    });
   }
 
   function stopOwnRadar(){
@@ -332,9 +303,7 @@
   function installOwnRadar(){
     if(stage) return;
     const host=$('map'); if(!host) return;
-    try{ if(typeof map!=='undefined'&&map?.remove) map.remove(); }catch(_){}
-    try{ map=null;cityMarker=null;radarLayers=[]; }catch(_){}
-    host.innerHTML='';
+
     stage=document.createElement('div'); stage.className='own-radar-stage';
     baseLayer=document.createElement('div'); baseLayer.className='own-radar-layer own-radar-base';
     radarA=document.createElement('div'); radarA.className='own-radar-layer own-radar-rain'; radarA.style.opacity='1';
@@ -344,36 +313,37 @@
     coverageLayer=document.createElement('div');
     coverageLayer.className='own-radar-layer';
     coverageLayer.style.cssText='z-index:3;opacity:.52;pointer-events:none';
-    stage.append(baseLayer,radarA,radarB,coverageLayer,marker,loading); host.appendChild(stage);
-    rebuildBase(true);
-
-    try{
-      loadRadar=ownLoadRadar;
-      buildRadarLayers=()=>{};
-      clearRadarLayers=()=>{};
-      showRadarFrame=(i,keep=false)=>renderOwnRadarFrame(i,keep);
-      toggleRadarPlay=toggleOwnRadar;
-      stopRadarPlay=stopOwnRadar;
-    }catch(_){}
-
+    stage.append(baseLayer,radarA,radarB,coverageLayer,marker);
+    host.prepend(stage);
+    host.append(loading);
+    function redraw(){
+      ++renderToken;
+      frameInfo=radarFrames.length ? null : frameInfo;
+      radarA.replaceChildren(); radarB.replaceChildren();
+      rebuildBase(true);
+      if(radarFrames.length) renderOwnRadarFrame(ownIndex,true);
+    }
+    view=RadarMap.install(host,stage,marker,cityNow,redraw);
+    rebuildBase();
+    $('refreshBtn').addEventListener('click',ownLoadRadar);
     const intercept=(id,fn)=>$(id)?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();fn();},true);
     intercept('radarPlay',toggleOwnRadar);
     intercept('radarPrev',()=>{stopOwnRadar();renderOwnRadarFrame(Math.max(0,ownIndex-1));});
     intercept('radarNext',()=>{stopOwnRadar();renderOwnRadarFrame(Math.min((radarFrames?.length||1)-1,ownIndex+1));});
     $('radarSlider')?.addEventListener('input',e=>{e.stopImmediatePropagation();stopOwnRadar();renderOwnRadarFrame(Number(e.target.value));},true);
     $('radarSpeed')?.addEventListener('change',e=>{ownDelay=Number(e.target.value)||850;if(ownTimer){stopOwnRadar();toggleOwnRadar();}},true);
-    if('ResizeObserver' in window) new ResizeObserver(()=>{rebuildBase(true);renderOwnRadarFrame(ownIndex,true);}).observe(host);
+    if('ResizeObserver' in window) new ResizeObserver(()=>{
+      view.draw();
+      redraw();
+    }).observe(host);
     setInterval(ownLoadRadar,10*60*1000);
     ownLoadRadar();
     setInterval(radarQuality,60000);
     document.addEventListener("radar:city",()=>{
       stopOwnRadar();
-      ++renderToken;
-      frameInfo=null;
-      radarA.replaceChildren(); radarB.replaceChildren();
-      rebuildBase(true);
-      if(radarFrames.length) renderOwnRadarFrame(radarFrames.length-1,true);
-      else ownLoadRadar();
+      ownIndex=Math.max(0,radarFrames.length-1);
+      view.reset();
+      if(!radarFrames.length) ownLoadRadar();
     });
   }
 

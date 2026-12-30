@@ -9,6 +9,8 @@ on:
       - 'scripts/test_observations.py'
       - 'site/sw.js'
       - 'site/visual.js'
+      - 'site/radar-map.js'
+      - 'scripts/test_radar_map.cjs'
       - 'site/visual.css'
       - 'site/radarfix.css'
       - '.github/workflows/calibracao-v5.yml'
@@ -40,6 +42,7 @@ jobs:
           node --check site/v4.js
           node --check site/v5.js
           node --check site/visual.js
+          node --test scripts/test_radar_map.cjs
           test -f site/radarfix.css
           grep -q './v5.js' site/index.html
           grep -q './visual.js' site/index.html
