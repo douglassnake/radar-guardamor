@@ -3,7 +3,7 @@
   const clamp = (v,a=0,b=100) => Math.max(a,Math.min(b,Number(v)||0));
   const TILE = 256;
   const MAX_RADAR = 7;
-  let view, radarFrames = [];
+  let tracker, view, radarFrames = [];
   let stage = null, baseLayer = null, radarA = null, radarB = null, marker = null;
   let front = 'A', ownTimer = null, ownDelay = 850, ownIndex = 0;
   let renderToken = 0, baseKey = '';
@@ -219,6 +219,7 @@
     const frames=(typeof radarFrames!=='undefined'&&Array.isArray(radarFrames))?radarFrames:[];
     if(!stage||!frames.length) return;
     const token=++renderToken;
+    tracker?.latest(false);
     ownIndex=Math.max(0,Math.min(Number(index)||0,frames.length-1));
 
     rebuildBase();
@@ -235,6 +236,7 @@
     const center=tiles.findIndex(t=>t.x===Math.floor(point.x)&&t.y===Math.floor(point.y));
     frameInfo={time:f.time,ok,total:tiles.length,center:results[center],latest:ownIndex===frames.length-1};
     radarQuality();
+    tracker?.latest(frameInfo.latest && frameInfo.center);
     target.style.opacity='.76'; visible.style.opacity='0'; front=front==='A'?'B':'A';
     if(loading){
       loading.hidden=!!frameInfo.center;
@@ -258,6 +260,7 @@
         f.time<=Date.now()/1000 && f.path).sort((a,b)=>a.time-b.time).map(f=>({...f,host:j.host}));
       if(!frames.length) throw new Error('Sem quadros de radar');
       radarFrames=frames; ownIndex=frames.length-1;
+      tracker?.update(cityNow(),frames);
       const slider=$('radarSlider'); if(slider){slider.max=frames.length-1;slider.value=ownIndex;}
       if($('radarStart')) $('radarStart').textContent=new Date(frames[0].time*1000).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
       if($('radarEnd')) $('radarEnd').textContent=new Date(frames.at(-1).time*1000).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'})+' · mais recente';
@@ -268,6 +271,7 @@
       stopOwnRadar();
       ++renderToken;
       radarFrames=[];
+      tracker?.update(cityNow(),[]);
       radarA.replaceChildren(); radarB.replaceChildren();
       frameInfo={ok:0,center:false};
       radarQuality();
@@ -324,6 +328,7 @@
       if(radarFrames.length) renderOwnRadarFrame(ownIndex,true);
     }
     view=RadarMap.install(host,stage,marker,cityNow,redraw);
+    tracker=window.EchoPanel?.install(view);
     rebuildBase();
     $('refreshBtn').addEventListener('click',ownLoadRadar);
     const intercept=(id,fn)=>$(id)?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();fn();},true);
@@ -342,6 +347,7 @@
     document.addEventListener("radar:city",()=>{
       stopOwnRadar();
       ownIndex=Math.max(0,radarFrames.length-1);
+      tracker?.update(cityNow(),radarFrames);
       view.reset();
       if(!radarFrames.length) ownLoadRadar();
     });
