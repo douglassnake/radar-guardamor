@@ -63,17 +63,25 @@
   }
 
   // Interseção da área observada, transladada com velocidade constante, com o disco urbano.
-  function firstHit(points,v){
+  function firstHit(points,v,mask,km){
     const u=scale(v,1/norm(v));
-    let first=Infinity;
+    let first=Infinity, start;
     for(const p of points){
       const along=-dot(p,u), lateral2=dot(p,p)-along*along;
       if(along<=0 || lateral2>RADIUS**2) continue;
-      first=Math.min(first, (along-Math.sqrt(RADIUS**2-lateral2))/norm(v)*60);
+      const time=(along-Math.sqrt(RADIUS**2-lateral2))/norm(v)*60;
+      if(time<first){ first=time; start=p; }
+    }
+    // Não atravessar lacunas da máscara na projeção da borda.
+    if(first<=60){
+      for(let d=0;d<=first*norm(v)/60;d+=km/2){
+        const x=MID+Math.round((start.x+d*u.x)/km),y=MID+Math.round((start.y+d*u.y)/km);
+        if(mask[y*SIZE+x]) return null;
+      }
     }
     return first;
   }
-  function track(c,layers,hours){
+  function track(c,layers,hours,mask,km){
     const base={distance:c.distance,peak:c.peak,sector:direction(c),state:'uncertain'};
     if(c.distance<=RADIUS) return {...base,state:'local'};
     if(c.clipped) return base;
@@ -88,7 +96,8 @@
     if(!(speed>=10 && speed<=105 && agreement>=.88 && variability<=.65)) return base;
     const result={...base,state:'passing',speed,heading:direction(v),path:[a,b,c].map(({x,y})=>({x,y})),v};
     if(dot(c,v)>=0) return {...result,state:'away'};
-    const eta=firstHit(c.points,v);
+    const eta=firstHit(c.points,v,mask,km);
+    if(eta===null) return base;
     if(eta>60 || !(c.distance<b.distance && b.distance<a.distance)) return result;
     return {...result,state:'approach',eta,confidence:agreement>.96 && variability<.3 && eta<=40?'Média':'Baixa'};
   }
@@ -115,7 +124,7 @@
     if(quality.state) return quality;
     const layers=frames.map(f=>cells(f.data,mask,km));
     const hours=frames.slice(1).map((f,i)=>(f.time-frames[i].time)/3600);
-    const tracks=layers[2].filter(c=>c.distance<=100).map(c=>track(c,layers,hours));
+    const tracks=layers[2].filter(c=>c.distance<=100).map(c=>track(c,layers,hours,mask,km));
     const rank=r=>r.state==='local'?-1:r.state==='approach'?r.eta:100+r.distance;
     const selected=tracks.sort((a,b)=>rank(a)-rank(b))[0]||{state:'empty'};
     return {...selected,count:tracks.length,...quality};

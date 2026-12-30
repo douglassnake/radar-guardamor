@@ -49,3 +49,8 @@ test('Prioriza o eco em rota de aproximação, mesmo com outro mais próximo',()
   const r=analyze(frames,mask,1,now);
   assert.equal(r.count,2);assert.equal(r.state,'approach');
 });
+test('Uma lacuna pequena entre o eco e a cidade impede divulgar a chegada',()=>{
+  const stripe=mask.slice();
+  for(let y=-10;y<=10;y++) stripe[(mid+y)*N+mid-12]=255;
+  assert.equal(analyze(series([-38,-32,-26]),stripe,1,now).state,'uncertain');
+});

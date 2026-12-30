@@ -20,7 +20,7 @@
     uncertain:'Sem uma trajetória consistente nos três quadros. Acompanhe a animação.',
     local:'A borda já está a até 5 km do centro. Confira as condições no local.',
     away:'O centro do eco se afastou da cidade nos últimos quadros.',
-    passing:'O movimento não indica entrada consistente no raio de 5 km durante a próxima hora.',
+    passing:'Não foi possível projetar a entrada no raio de 5 km nos 60 minutos após a imagem.',
     expired:'Aguarde o próximo quadro para verificar o deslocamento.'
   };
   // Reutiliza os índices Z7 da camada de mapa. Nunca recebe a posição do aparelho.
@@ -84,7 +84,7 @@
       line=next;
       if(!line){view.setTrajectory(null);return;}
       const toGeo=p=>RadarMap.destination(city,Math.hypot(p.x,p.y),Math.atan2(p.x,-p.y));
-      const c=line[2],t=r.eta/60;
+      const c=line[2],t=(r.eta||0)/60;
       const end=range?toGeo({x:c.x+r.v.x*t,y:c.y+r.v.y*t}):null;
       view.setTrajectory({points:line.map(toGeo),end});
     }
