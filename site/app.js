@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const TZ = "America/Sao_Paulo";
+const FORECAST_DAYS = 10;
 
 const BUILTIN_CITIES = [
   {id:"guarda-mor-mg", name:"Guarda-Mor", state:"MG", lat:-17.770833, lon:-47.097778},
@@ -59,7 +60,7 @@ function unavailable() {
   $("riskLabel").textContent = "Sem dados";
   $("riskSummary").textContent = "Não foi possível estimar o risco.";
   renderRainNext2([]);
-  renderRainNext5([]);
+  renderDailyRain([]);
 }
 let loadToken = 0;
 let overviewMode = "all";
@@ -153,19 +154,30 @@ function zonedMinuteKey(date = new Date()) {
 function getStrictFutureRows(raw, count = 2) {
   return getFutureRows(raw, count);
 }
-function getRainNext5Days(raw, count = 5) {
+function getDailyRain(raw) {
   const d = raw?.daily || {};
-  const times = Array.isArray(d.time) ? d.time : [];
-  const rows = [];
-  for (let i = 0; i < Math.min(times.length, count); i++) {
-    rows.push({
-      date: times[i],
-      probability: num(d.precipitation_probability_max?.[i]),
-      precipitation: num(d.precipitation_sum?.[i]),
-      weather_code: d.weather_code?.[i] ?? null
-    });
-  }
-  return rows;
+  if (!Array.isArray(d.time)) return [];
+  return d.time.map((date, i) => ({
+    date,
+    probability: d.precipitation_probability_max?.[i],
+    precipitation: d.precipitation_sum?.[i],
+    weather_code: d.weather_code?.[i]
+  }));
+}
+// Reindexar pela data local mantém a posição de dias ausentes e de previsões salvas.
+function dailyCalendar(rows, today = zonedMinuteKey().slice(0,10)) {
+  const byDate = new Map((Array.isArray(rows) ? rows : []).map(row => [row?.date, row]));
+  const start = Date.parse(today + "T00:00:00Z");
+  return Array.from({length:FORECAST_DAYS}, (_, i) => {
+    const date = new Date(start + i*86400000).toISOString().slice(0,10);
+    const {probability:p, precipitation:mm, weather_code} = byDate.get(date) || {};
+    return {
+      date,
+      probability: Number.isFinite(p) && p >= 0 && p <= 100 ? Math.round(p) : null,
+      precipitation: Number.isFinite(mm) && mm >= 0 ? mm : null,
+      weather_code: Number.isInteger(weather_code) ? weather_code : null
+    };
+  });
 }
 function rainDayLabel(dateStr) {
   const today = zonedMinuteKey().slice(0,10);
@@ -203,7 +215,7 @@ async function fetchCurrent(city = currentCity) {
     hourly: "precipitation_probability,precipitation,weather_code",
     daily: "precipitation_probability_max,precipitation_sum,weather_code",
     forecast_hours: "4",
-    forecast_days: "5",
+    forecast_days: String(FORECAST_DAYS),
     wind_speed_unit: "kmh"
   });
   return fetchJSON(`https://api.open-meteo.com/v1/forecast?${p.toString()}`);
@@ -287,8 +299,8 @@ function buildConsensus(currentRaw, rawModels, city) {
       weather_code: row.weather_code ?? null
     };
   });
-  const rainNext5Days = getRainNext5Days(currentRaw, 5);
-  return {qualityVersion:23,generatedAt:new Date().toISOString(), city, current:currentRaw.current || {}, models, consensus, hourly, rainNext2, rainNext5Days, risk:calculateRisk(consensus, models)};
+  const dailyRain = getDailyRain(currentRaw);
+  return {qualityVersion:23,generatedAt:new Date().toISOString(), city, current:currentRaw.current || {}, models, consensus, hourly, rainNext2, dailyRain, risk:calculateRisk(consensus, models)};
 }
 function calculateRisk(c, models = {}) {
   let score = 0;
@@ -370,45 +382,42 @@ function renderRainNext2(rows = []) {
   }).join("");
 }
 
-function renderRainNext5(rows = []) {
-  const grid = $("rain5dGrid");
-  const summary = $("rain5dSummary");
+function renderDailyRain(rows = [], loading = false) {
+  const grid = $("rainDailyGrid");
+  const summary = $("rainDailySummary");
   if (!grid || !summary) return;
-
-  const items = (Array.isArray(rows) ? rows : []).slice(0,5);
-  const valid = items.map(r => num(r?.probability)).filter(Number.isFinite);
-  if (!items.length || !valid.length) {
-    summary.textContent = "sem dados";
-    summary.dataset.band = "unknown";
-    grid.innerHTML = Array.from({length:5}, () =>
-      '<article class="rain-day-card" data-band="unknown"><span>—</span><strong>—%</strong><small>sem previsão</small></article>'
-    ).join("");
-    return;
-  }
-
-  const maxProb = Math.max(...valid);
-  const band = rain2hBand(maxProb);
-  const wetDays = valid.filter(v => v >= 30).length;
-  summary.textContent = `até ${Math.round(maxProb)}% • ${wetDays} dia${wetDays === 1 ? "" : "s"} ≥30%`;
-  summary.dataset.band = band.key;
+  const items = dailyCalendar(rows);
+  const valid = items.filter(row => row.probability !== null);
+  const peak = valid.reduce((best,row) => !best || row.probability > best.probability ? row : best, null);
+  summary.textContent = loading ? "Calculando…" : !peak ? "Sem dados" :
+    peak.probability === 0 ? "Máxima de 0%" : "Até " + peak.probability + "% · " + rainDayLabel(peak.date);
+  summary.dataset.band = rain2hBand(peak?.probability).key;
+  $("rainDailyStatus").textContent = !loading && valid.length < FORECAST_DAYS
+    ? (valid.length ? "Probabilidade disponível para " + valid.length + " de " + FORECAST_DAYS + " dias. " : "Probabilidades indisponíveis. ") : "";
 
   grid.innerHTML = items.map(row => {
-    const p = num(row.probability);
-    const safeP = p !== null ? Math.max(0,Math.min(100,p)) : 0;
-    const rain = num(row.precipitation);
-    const dayBand = rain2hBand(p);
-    const condition = weatherLabels[row.weather_code] || "Previsão diária";
-    const rainText = rain !== null ? `${fmt(rain,1," mm")} no dia` : "acumulado indisponível";
+    const p = row.probability;
+    const band = rain2hBand(p);
+    const rain = row.precipitation;
+    const amount = rain === null ? "—" : rain.toLocaleString("pt-BR", {minimumFractionDigits:1,maximumFractionDigits:1}) + " mm";
+    const condition = loading ? "Carregando…" : p === null ? "Sem dado" : weatherLabels[row.weather_code] || band.label;
     return `
-      <article class="rain-day-card" data-band="${dayBand.key}">
-        <div class="rain-day-top"><span>${rainDayLabel(row.date)}</span><small>${dayBand.label}</small></div>
-        <strong>${p !== null ? Math.round(p) : "—"}%</strong>
-        <div class="rain-day-track" aria-hidden="true"><i style="width:${safeP}%"></i></div>
-        <p>${condition}</p>
-        <b>${rainText}</b>
+      <article class="rain-day-card" data-band="${band.key}">
+        <div class="rain-day-top"><time datetime="${row.date}">${rainDayLabel(row.date)}</time><small>${condition}</small></div>
+        <div class="rain-day-track" aria-hidden="true"><i style="width:${p ?? 0}%"></i></div>
+        <strong>${p === null ? "—" : p + "%"}</strong>
+        <b title="Acumulado previsto no dia">${amount}</b>
       </article>`;
   }).join("");
 }
+function toggleDailyRain() {
+  const button = $("rainDailyToggle");
+  const expanded = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(expanded));
+  button.textContent = expanded ? "Mostrar só 5 dias" : "Ver mais 5 dias";
+  $("rainDailyGrid").classList.toggle("expanded", expanded);
+}
+$("rainDailyToggle")?.addEventListener("click", toggleDailyRain);
 
 function render(data, cached = false) {
   cachedForecast = cached;
@@ -416,7 +425,7 @@ function render(data, cached = false) {
   if (!lastData) return;
   const {current:c, consensus:n, risk, models, hourly} = data;
   renderRainNext2(data.rainNext2 || []);
-  renderRainNext5(data.rainNext5Days || []);
+  renderDailyRain(data.dailyRain ?? data.rainNext5Days);
   $("updated").textContent = `${cached ? "Dados salvos • " : "Atualizado "}${dateTimeLabel(new Date(data.generatedAt))}`;
   $("riskLevel").textContent = risk.level;
   $("riskLabel").textContent = risk.label;
@@ -491,10 +500,7 @@ function clearMainMetrics() {
   if ($("rain2hGrid")) $("rain2hGrid").innerHTML = `
     <article class="rain-hour-card is-loading"><span>1ª janela</span><strong>—%</strong><small>carregando</small></article>
     <article class="rain-hour-card is-loading"><span>2ª janela</span><strong>—%</strong><small>carregando</small></article>`;
-  if ($("rain5dSummary")) $("rain5dSummary").textContent = "calculando…";
-  if ($("rain5dGrid")) $("rain5dGrid").innerHTML = Array.from({length:5}, () =>
-    '<article class="rain-day-card is-loading"><span>—</span><strong>—%</strong><small>carregando</small></article>'
-  ).join("");
+  renderDailyRain([], true);
   $("riskLabel").textContent = "Analisando";
   $("riskSummary").textContent = `Calculando o risco para ${currentCity.name}.`;
   $("riskReasons").innerHTML = "";
@@ -674,6 +680,7 @@ $("aboutRisk").addEventListener("click", () => $("riskDialog").showModal());
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => $(b.dataset.close).close()));
 
 populateCitySelect();
+renderDailyRain([], true);
 renderRainNotes();
 setInterval(forecastQuality, 60000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.warn);
