@@ -18,7 +18,7 @@ SITE = Path(__file__).resolve().parents[1] / "site"
 NOW = datetime.now(ZoneInfo("America/Sao_Paulo"))
 START = NOW.replace(minute=0, second=0, microsecond=0)
 HOURS = [(START + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(24)]
-DAYS = [(NOW.date() + timedelta(days=i)).isoformat() for i in range(5)]
+DAYS = [(NOW.date() + timedelta(days=i)).isoformat() for i in range(10)]
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==")
 # PNGs RGBA sem dependências. O centro de Guarda-Mor fica em (65,108) no bloco 47/70, Z7.
 def radar_png(offset=None):
@@ -40,8 +40,8 @@ for key, value in {**CURRENT, "dew_point_2m": 18, "precipitation_probability": 4
                    "pressure_msl": 1010, "cape": 450, "convective_inhibition": -10,
                    "lifted_index": -1, "thunderstorm_probability": 10, "lightning_potential": 0}.items():
     HOURLY[key] = [value] * len(HOURS)
-DAILY = {"time": DAYS, "precipitation_probability_max": [0, 25, 55, 80, 100],
-         "precipitation_sum": [0, 1, 3, 8, 12], "weather_code": [0, 2, 61, 80, 95]}
+DAILY = {"time": DAYS, "precipitation_probability_max": [0, 25, 55, 80, 77, 42, None, 53, 99, 100],
+         "precipitation_sum": [0, 1, 3, 8, 12, 0, None, 3, 9, 10.5], "weather_code": [0, 2, 61, 80, 95, 0, None, 2, 80, 95]}
 FORECAST = {"current": CURRENT, "hourly": HOURLY, "daily": DAILY}
 
 class Handler(SimpleHTTPRequestHandler):
@@ -137,6 +137,8 @@ def main():
             if scenario.get("offline") or (scenario.get("single") and url.path in ("/v1/gfs", "/v1/dwd-icon")):
                 return route.abort()
             query = parse_qs(url.query)
+            if "daily" in query and "precipitation_probability_max" in query["daily"][0]:
+                scenario["forecast_days"] = query.get("forecast_days")
             count = len(query.get("latitude", [""])[0].split(","))
             return route.fulfill(json=[FORECAST] * count if count > 1 else FORECAST,
                                  headers={"Access-Control-Allow-Origin": "*"})
@@ -179,10 +181,34 @@ def main():
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(base, wait_until="domcontentloaded", timeout=30000)
-                page.locator("#rain5dGrid .rain-day-track").first.wait_for(timeout=20000)
-                assert page.locator("#rain5dGrid .rain-day-card").count() == 5
+                page.locator("#rainDailyGrid .rain-day-track").first.wait_for(timeout=20000)
+                page.wait_for_function("rainDailySummary.textContent.includes('100%')")
+                assert scenario.get("forecast_days") == ["10"]
+                cards = page.locator("#rainDailyGrid .rain-day-card")
+                assert cards.count() == 10
+                assert cards.locator("time").evaluate_all("els=>els.map(el=>el.dateTime)") == DAYS
+                assert cards.first.locator("strong").inner_text() == "0%"
+                toggle = page.locator("#rainDailyToggle")
+                if width == 390:
+                    assert toggle.is_visible() and not cards.nth(5).is_visible()
+                    toggle.click()
+                    assert toggle.get_attribute("aria-expanded") == "true"
+                else:
+                    assert not toggle.is_visible()
+                assert cards.last.is_visible()
+                assert cards.last.locator("strong").inner_text() == "100%"
+                assert "10,5 mm" in cards.last.inner_text()
+                assert "Sem dado" in cards.nth(6).inner_text() and "0%" not in cards.nth(6).inner_text()
+                assert "9 de 10" in page.locator("#rainDailyStatus").inner_text()
+                assert cards.evaluate_all("els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)")
+                if width == 390:
+                    toggle.click()
+                    assert not cards.last.is_visible()
+                    assert toggle.get_attribute("aria-expanded") == "false"
+                else:
+                    assert abs(cards.first.bounding_box()["y"]-cards.nth(5).bounding_box()["y"]) < 1
                 assert page.locator("#rain2hGrid .rain-hour-card").count() == 2
-                assert "100%" in page.locator("#rain5dSummary").inner_text()
+                assert "100%" in page.locator("#rainDailySummary").inner_text()
                 page.locator(".own-radar-stage").wait_for(timeout=15000)
                 page.wait_for_function("document.querySelector('.own-radar-base img') !== null")
                 assert page.locator("#map").count() == 1
@@ -192,7 +218,7 @@ def main():
                 assert (display == "grid") == (width >= 1100), (width, display)
                 if width >= 1100:
                     a = page.locator(".rain-next2").bounding_box()
-                    b = page.locator(".rain-next5").bounding_box()
+                    b = page.locator(".rain-daily").bounding_box()
                     assert abs(a["y"] - b["y"]) <= 2, (width, a, b)
                     assert b["x"] >= a["x"] + a["width"] - 2
                     assert page.locator("#map").bounding_box()["height"] >= 430
@@ -224,9 +250,18 @@ def main():
                     assert page.locator(".echo-next").count()==0
                     page.wait_for_function("qRain.textContent.includes('Sem medição')")
                     assert "um modelo" in page.locator("#riskSummary").inner_text()
+                    # Cache da versão anterior com somente cinco datas.
+                    page.evaluate("""() => {
+                      const key=cityCacheKey(), d=JSON.parse(localStorage.getItem(key));
+                      d.rainNext5Days=d.dailyRain.slice(0,5);
+                      delete d.dailyRain;
+                      localStorage.setItem(key,JSON.stringify(d));
+                    }""")
                     scenario.update(offline=True, radar_error=True)
                     page.locator("#refreshBtn").click()
                     page.wait_for_function("qRadar.textContent.includes('Sem imagem') && qForecast.textContent.includes('salvos')")
+                    assert "5 de 10" in page.locator("#rainDailyStatus").inner_text()
+                    assert cards.nth(5).locator("strong").text_content()=="—"
                     page.evaluate("""() => {
                       const key=cityCacheKey(), d=JSON.parse(localStorage.getItem(key));
                       d.generatedAt=new Date(Date.now()-3600000).toISOString();
@@ -247,7 +282,7 @@ def main():
                 scenario.update(mask_error=True)
                 page.locator("#citySelect").select_option("paracatu-mg")
                 page.wait_for_function("document.getElementById('appTitle').textContent.includes('Paracatu')")
-                page.locator("#rain5dGrid .rain-day-track").first.wait_for(timeout=20000)
+                page.locator("#rainDailyGrid .rain-day-track").first.wait_for(timeout=20000)
                 page.wait_for_function("qCoverage.textContent.includes('não confirmada')")
                 page.wait_for_function("echoPanel.dataset.state === 'missing'")
                 assert "Paracatu" in page.locator("#echoTitle").inner_text()

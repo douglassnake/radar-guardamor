@@ -22,7 +22,7 @@
   html:not(.native-app) .app-shell > .topbar { grid-column: span 8; align-self: stretch; }
   html:not(.native-app) .app-shell > .city-panel { grid-column: span 4; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
   html:not(.native-app) .app-shell > .rain-next2 { grid-column: span 4; align-self: stretch; }
-  html:not(.native-app) .app-shell > .rain-next5 { grid-column: span 8; align-self: stretch; }
+  html:not(.native-app) .app-shell > .rain-daily { grid-column: span 8; align-self: stretch; }
   html:not(.native-app) .app-shell > .risk-card { grid-column: span 8; align-self: stretch; }
   html:not(.native-app) .app-shell > .official-card { grid-column: span 4; align-self: stretch; flex-wrap: wrap; align-content: center; }
   html:not(.native-app) .app-shell > .dashboard-radar { grid-column: span 8; }
@@ -32,16 +32,11 @@
   html:not(.native-app) .app-shell > .dashboard-next { grid-column: span 6; }
   html:not(.native-app) .app-shell > .dashboard-models,
   html:not(.native-app) .app-shell > .dashboard-cities { grid-column: span 6; }
-  html:not(.native-app) .app-shell .rain-next5-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
-  html:not(.native-app) .app-shell .rain-day-card { min-width: 0; }
-  html:not(.native-app) .app-shell .rain-day-top span { white-space: normal; }
   html:not(.native-app) .app-shell .rain-next2-head,
-  html:not(.native-app) .app-shell .rain-next5-head { flex-wrap: wrap; align-items: center; }
+  html:not(.native-app) .app-shell .rain-daily-head { flex-wrap: wrap; align-items: center; }
   html:not(.native-app) .app-shell .rain-hour-top { flex-wrap: wrap; }
   html:not(.native-app) .app-shell .rain-next2-note,
-  html:not(.native-app) .app-shell .rain-next5-note { font-size: 11px; color: #a1c1d8; }
-  html:not(.native-app) .app-shell .rain-day-card p,
-  html:not(.native-app) .app-shell .rain-day-card b { font-size: 11px; overflow-wrap: anywhere; }
+  html:not(.native-app) .app-shell .rain-daily-note { font-size: 11px; color: #a1c1d8; }
   html:not(.native-app) .app-shell .section-title { flex-wrap: wrap; }
   html:not(.native-app) .app-shell #map { height: 430px; }
   html:not(.native-app) .app-shell .cptec-actions { grid-template-columns: 1fr; }
