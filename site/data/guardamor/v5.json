@@ -1,7 +1,7 @@
 {
   "version": "5.2",
   "release": 23,
-  "generated_at": "2027-01-01T08:13:17.794528+00:00",
+  "generated_at": "2027-01-01T16:41:05.522058+00:00",
   "city": {
     "id": "guarda-mor-mg",
     "name": "Guarda-Mor",
@@ -181,68 +181,7 @@
     "official_rain": 0,
     "official_gust": 0
   },
-  "latest_forecasts": {
-    "ECMWF": {
-      "targets": [
-        {
-          "lead": 3,
-          "target": "2027-01-01T08:00",
-          "rain": 0.0,
-          "gust": 15.1,
-          "cape": 660.0,
-          "dew": 18.1
-        },
-        {
-          "lead": 6,
-          "target": "2027-01-01T11:00",
-          "rain": 0.03,
-          "gust": 28.4,
-          "cape": 1130.0,
-          "dew": 18.4
-        }
-      ]
-    },
-    "GFS": {
-      "targets": [
-        {
-          "lead": 3,
-          "target": "2027-01-01T08:00",
-          "rain": 0.0,
-          "gust": 24.8,
-          "cape": 0.0,
-          "dew": 15.0
-        },
-        {
-          "lead": 6,
-          "target": "2027-01-01T11:00",
-          "rain": 0.0,
-          "gust": 17.3,
-          "cape": 30.0,
-          "dew": 15.5
-        }
-      ]
-    },
-    "ICON": {
-      "targets": [
-        {
-          "lead": 3,
-          "target": "2027-01-01T08:00",
-          "rain": 0.0,
-          "gust": 22.0,
-          "cape": 10.0,
-          "dew": 18.2
-        },
-        {
-          "lead": 6,
-          "target": "2027-01-01T11:00",
-          "rain": 0.0,
-          "gust": 41.8,
-          "cape": 330.0,
-          "dew": 18.5
-        }
-      ]
-    }
-  },
+  "latest_forecasts": {},
   "sources": {
     "idf": "SGB/CPRM Atlas Pluviométrico – estação Guarda-Mor 01747005",
     "official_rain_candidate": "INMET / CEMADEN PED",
