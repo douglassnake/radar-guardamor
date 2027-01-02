@@ -1,7 +1,7 @@
 {
   "version": "5.2",
   "release": 23,
-  "generated_at": "2027-01-02T02:16:48.094546+00:00",
+  "generated_at": "2027-01-02T03:26:47.419547+00:00",
   "city": {
     "id": "guarda-mor-mg",
     "name": "Guarda-Mor",
@@ -176,7 +176,7 @@
     }
   },
   "counts": {
-    "queue": 9,
+    "queue": 15,
     "verifications": 1819,
     "official_rain": 0,
     "official_gust": 0
@@ -186,18 +186,18 @@
       "targets": [
         {
           "lead": 3,
-          "target": "2027-01-02T02:00",
+          "target": "2027-01-02T03:00",
           "rain": 0.0,
-          "gust": 11.9,
-          "cape": 230.0,
+          "gust": 10.4,
+          "cape": 160.0,
           "dew": 17.1
         },
         {
           "lead": 6,
-          "target": "2027-01-02T05:00",
+          "target": "2027-01-02T06:00",
           "rain": 0.0,
-          "gust": 5.0,
-          "cape": 40.0,
+          "gust": 4.7,
+          "cape": 30.0,
           "dew": 17.1
         }
       ]
@@ -206,19 +206,19 @@
       "targets": [
         {
           "lead": 3,
-          "target": "2027-01-02T02:00",
+          "target": "2027-01-02T03:00",
           "rain": 0.0,
-          "gust": 5.8,
+          "gust": 5.4,
           "cape": 10.0,
-          "dew": 13.9
+          "dew": 14.0
         },
         {
           "lead": 6,
-          "target": "2027-01-02T05:00",
+          "target": "2027-01-02T06:00",
           "rain": 0.0,
-          "gust": 7.9,
+          "gust": 4.3,
           "cape": 0.0,
-          "dew": 14.4
+          "dew": 15.1
         }
       ]
     },
@@ -226,19 +226,19 @@
       "targets": [
         {
           "lead": 3,
-          "target": "2027-01-02T02:00",
+          "target": "2027-01-02T03:00",
           "rain": 0.0,
-          "gust": 11.2,
-          "cape": 140.0,
-          "dew": 17.8
+          "gust": 13.7,
+          "cape": 60.0,
+          "dew": 16.9
         },
         {
           "lead": 6,
-          "target": "2027-01-02T05:00",
+          "target": "2027-01-02T06:00",
           "rain": 0.0,
-          "gust": 13.3,
-          "cape": 130.0,
-          "dew": 18.9
+          "gust": 14.4,
+          "cape": 40.0,
+          "dew": 16.4
         }
       ]
     }
