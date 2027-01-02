@@ -116,6 +116,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+          name: github-pages-${{ github.run_attempt }}
+      - name: Aguardar propagação dos metadados no Pages
+        run: sleep 10
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v4
