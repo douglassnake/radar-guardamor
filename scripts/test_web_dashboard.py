@@ -33,13 +33,14 @@ def radar_png(offset=None):
             chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''))
 
 TILES=[radar_png(d) for d in (-38,-32,-26,None)]
-CURRENT = {"temperature_2m": 24, "relative_humidity_2m": 80, "precipitation": 0, "weather_code": 2,
+CURRENT = {"time":NOW.strftime("%Y-%m-%dT%H:%M"), "temperature_2m": 24, "relative_humidity_2m": 80, "precipitation": 0, "weather_code": 2,
            "wind_speed_10m": 10, "wind_direction_10m": 90, "wind_gusts_10m": 22}
 HOURLY = {"time": HOURS}
 for key, value in {**CURRENT, "dew_point_2m": 18, "precipitation_probability": 45,
                    "pressure_msl": 1010, "cape": 450, "convective_inhibition": -10,
                    "lifted_index": -1, "thunderstorm_probability": 10, "lightning_potential": 0}.items():
-    HOURLY[key] = [value] * len(HOURS)
+    if key != "time":
+        HOURLY[key] = [value] * len(HOURS)
 DAILY = {"time": DAYS, "precipitation_probability_max": [0, 25, 55, 80, 77, 42, None, 53, 99, 100],
          "precipitation_sum": [0, 1, 3, 8, 12, 0, None, 3, 9, 10.5], "weather_code": [0, 2, 61, 80, 95, 0, None, 2, 80, 95]}
 FORECAST = {"current": CURRENT, "hourly": HOURLY, "daily": DAILY}
@@ -96,6 +97,9 @@ def check_map(page, width):
         click("radarPrev")
         page.wait_for_function("qRadar.textContent.includes('Histórico')")
         assert page.locator(".echo-next").count()==0
+        assert page.locator(".echo-pointer").count()==0
+        assert "Histórico" in page.locator("#flowPeriod").inner_text()
+        assert page.locator("#windRoute").inner_text()=="SO → NE"
         click("radarPlay")
         page.wait_for_function("qRadar.textContent.includes('recente')")
         click("radarPlay")
@@ -109,6 +113,7 @@ def check_map(page, width):
     page.locator(".gps-pin").wait_for(timeout=4000)
     assert "Minha posição" in page.locator(".own-radar-name").inner_text()
     assert "Guarda-Mor" in page.locator("#mapReference").inner_text()
+    assert page.locator("#flowCity").inner_text()=="Guarda-Mor"
     assert page.locator("#citySelect").input_value()=="guarda-mor-mg"
     assert page.evaluate("!JSON.stringify(localStorage).includes('-18.123456')")
     click("mapCity")
@@ -137,6 +142,14 @@ def main():
             if scenario.get("offline") or (scenario.get("single") and url.path in ("/v1/gfs", "/v1/dwd-icon")):
                 return route.abort()
             query = parse_qs(url.query)
+            if "cloud_cover_700hPa" in query.get("hourly", [""])[0]:
+                hours=[(START+timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M") for h in range(-3,2)]
+                cover=0 if scenario.get("clear_sky") else 70
+                return route.fulfill(json={"elevation":700,"hourly":{
+                    "time":hours, "wind_direction_10m":[225]*5, "wind_speed_10m":[24]*5,
+                    "cloud_cover_700hPa":[cover]*5,"geopotential_height_700hPa":[3100]*5,
+                    "wind_speed_700hPa":[33]*5,"wind_direction_700hPa":[90]*5
+                }},headers={"Access-Control-Allow-Origin":"*"})
             if "daily" in query and "precipitation_probability_max" in query["daily"][0]:
                 scenario["forecast_days"] = query.get("forecast_days")
             count = len(query.get("latitude", [""])[0].split(","))
@@ -237,6 +250,19 @@ def main():
                 assert "Para L" in page.locator("#echoDirection").inner_text()
                 assert "37 dBZ" in page.locator("#echoPeak").inner_text()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2")
+                page.wait_for_function("cloudRoute.textContent === 'L → O' && windRoute.textContent === 'N → S'")
+                assert page.locator("#cloudNeedle").get_attribute("transform")=="rotate(270 50 50)"
+                assert page.locator("#windNeedle").get_attribute("transform")=="rotate(180 50 50)"
+                assert "700 hPa" in page.locator("#cloudReading").inner_text()
+                assert page.locator(".echo-pointer").count()==1
+                assert page.locator("#flowCompass").is_visible()
+                page.locator("#cloudLayer").click()
+                assert page.locator("#cloudNeedle").is_hidden()
+                assert page.locator("#windNeedle").is_visible()
+                page.locator("#windLayer").click()
+                assert page.locator("#flowCompass").is_hidden()
+                page.locator("#windLayer").click()
+                page.locator("#cloudLayer").click()
                 check_map(page,width)
                 page.locator("#rainYes").click()
                 page.locator("#rainMm").fill("8.5")
@@ -260,6 +286,8 @@ def main():
                     scenario.update(offline=True, radar_error=True)
                     page.locator("#refreshBtn").click()
                     page.wait_for_function("qRadar.textContent.includes('Sem imagem') && qForecast.textContent.includes('salvos')")
+                    page.wait_for_function("cloudLayer.disabled && cloudRoute.textContent==='Sem direção'")
+                    assert page.locator("#cloudNeedle").is_hidden()
                     assert "5 de 10" in page.locator("#rainDailyStatus").inner_text()
                     assert cards.nth(5).locator("strong").text_content()=="—"
                     page.evaluate("""() => {
@@ -279,7 +307,7 @@ def main():
                 page.locator('#installDialog [data-close="installDialog"]').click()
                 page.evaluate("window.gpsMode='late'")
                 page.locator("#mapGPS").click()
-                scenario.update(mask_error=True)
+                scenario.update(mask_error=True,clear_sky=True)
                 page.locator("#citySelect").select_option("paracatu-mg")
                 page.wait_for_function("document.getElementById('appTitle').textContent.includes('Paracatu')")
                 page.locator("#rainDailyGrid .rain-day-track").first.wait_for(timeout=20000)
@@ -287,6 +315,9 @@ def main():
                 page.wait_for_function("echoPanel.dataset.state === 'missing'")
                 assert "Paracatu" in page.locator("#echoTitle").inner_text()
                 assert page.locator("#echoStats").is_hidden()
+                page.wait_for_function("cloudRoute.textContent==='Pouca cobertura'")
+                assert page.locator("#flowCity").inner_text()=="Paracatu"
+                assert page.locator("#cloudNeedle").is_hidden()
                 page.evaluate("window.delayed()")
                 assert page.locator(".gps-pin").count()==0
                 assert page.locator("#qStation").is_hidden()

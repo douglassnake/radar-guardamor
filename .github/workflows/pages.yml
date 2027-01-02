@@ -73,6 +73,9 @@ jobs:
           node --check site/visual.js
           node --check site/radar-map.js
           node --check site/tracking-panel.js
+          node --test scripts/test_directions.cjs
+          grep -q './directions.js' site/sw.js
+          grep -q './directions.js' site/index.html
           node --test scripts/test_tracking.cjs
           node --test scripts/test_radar_map.cjs
           test -s site/radar-map.css
@@ -101,7 +104,7 @@ jobs:
           grep -q 'c.rainPeak = max(six.map' site/v4.js
           grep -q 'getStrictFutureRows' site/app.js
           grep -q 'lead_definition' scripts/collect_v5.py
-          grep -q 'radar-gm-v25-1-daily' site/sw.js
+          grep -q 'radar-gm-v25-2-wind' site/sw.js
           grep -q 'theme-v17.css' site/sw.js
           grep -q 'tile.openstreetmap.org' site/visual.js
           grep -q 'installOwnRadar' site/visual.js

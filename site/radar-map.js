@@ -113,6 +113,11 @@
         };
         line(coords,false);
         if(trajectory.end) line([coords.at(-1),pixel(trajectory.end)],true);
+        const [startX,startY]=coords[0], [endX,endY]=coords.at(-1);
+        const heading=Math.atan2(endY-startY,endX-startX)*180/Math.PI;
+        svg('polygon',{class:'echo-pointer',points:'17,0 4,-7 6,0 4,7',fill:'#ffce51',
+          stroke:'#062139','stroke-width':1.8,'stroke-linejoin':'round',
+          transform:'translate('+endX+' '+endY+') rotate('+heading+')'});
         for(const [i,[cx,cy]] of coords.entries()){
           svg('circle',{cx,cy,r:i===2?5:3,fill:i===2?'#ffce51':'#47e7ff',stroke:'#062039','stroke-width':1.8});
         }
