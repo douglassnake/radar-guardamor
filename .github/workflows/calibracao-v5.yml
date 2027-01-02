@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - name: Validar scripts
         run: python -m py_compile scripts/collect_v5.py scripts/install_v5.py
       - name: Testar medições e calibração
@@ -84,6 +86,11 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+          name: github-pages-${{ github.run_attempt }}
+      - name: Aguardar propagação dos metadados no Pages
+        run: sleep 10
       - name: Publicar dados V5
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
