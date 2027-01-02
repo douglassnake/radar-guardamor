@@ -34,7 +34,7 @@ def radar_png(offset=None):
 
 TILES=[radar_png(d) for d in (-38,-32,-26,None)]
 CURRENT = {"time":NOW.strftime("%Y-%m-%dT%H:%M"), "temperature_2m": 24, "relative_humidity_2m": 80, "precipitation": 0, "weather_code": 2,
-           "wind_speed_10m": 10, "wind_direction_10m": 90, "wind_gusts_10m": 22}
+           "wind_speed_10m": 10, "wind_direction_10m": 360, "wind_gusts_10m": 22}
 HOURLY = {"time": HOURS}
 for key, value in {**CURRENT, "dew_point_2m": 18, "precipitation_probability": 45,
                    "pressure_msl": 1010, "cape": 450, "convective_inhibition": -10,
