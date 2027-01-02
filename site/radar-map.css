@@ -65,3 +65,28 @@
 .map-rings .echo-halo,.map-rings .echo-past,.map-rings .echo-next {stroke:#062139;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none}
 .map-rings .echo-past {stroke:#47e7ff;stroke-width:2.5}
 .map-rings .echo-next {stroke:#ffce51;stroke-width:3;stroke-dasharray:6 6}
+
+/* V25.2 · Bússola independente do zoom e da posição do aparelho. */
+#flowCompass {position:absolute;z-index:7;left:9px;bottom:32px;width:84px;height:84px;pointer-events:none;filter:drop-shadow(0 2px 4px #06223f55)}
+#flowCompass svg {width:100%;height:100%;display:block}
+.flow-panel {background:#071f37;padding:10px 12px;border-bottom:1px solid #26506a;color:#bee3f8;font:12px/1.35 system-ui}
+.flow-head,.flow-buttons {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.flow-head {margin-bottom:7px}
+.flow-head strong {color:#e1f6ff;overflow-wrap:anywhere}
+#flowPeriod {color:#abd0ea;font-size:11px;flex-shrink:0}
+.flow-buttons {align-items:stretch}
+#windLayer {--flow-color:#4ff1ee;--flow-tint:#0a3948}
+#cloudLayer {--flow-color:#dfbaff;--flow-tint:#28294e}
+.flow-buttons button {flex:1 1 0;min-width:0;cursor:pointer;display:grid;align-content:start;gap:4px;text-align:left;background:#081a2f;border:1px solid #345972;border-radius:12px;padding:9px 10px;color:#aac6de;font:600 12px/1.32 system-ui}
+.flow-buttons button[aria-pressed=true] {background:var(--flow-tint);border-color:var(--flow-color);color:var(--flow-color)}
+.flow-buttons button:disabled {cursor:default;color:#9fb5ce}
+.flow-buttons button:focus-visible {outline:2px solid white;outline-offset:2px}
+.flow-buttons strong {font-size:16px;display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.flow-buttons svg {width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.flow-buttons button:disabled svg {display:none}
+.flow-buttons button:disabled strong {font-size:13px}
+.flow-buttons small {font:500 11px/1.4 system-ui;color:#d4e8ff}
+.flow-panel summary {color:#94dff3;cursor:pointer;padding-top:8px}
+.flow-panel details p {font:12px/1.5 system-ui;color:#cee4f6;margin:7px 0}
+#windFrom {display:block;color:#96eee9;font-size:12px;margin-top:3px}
+@media(max-width:380px){.flow-panel{padding:9px 7px}.flow-buttons button{padding:8px 6px;font-size:11px}.flow-buttons{gap:5px}#flowCompass{width:76px;height:76px}}

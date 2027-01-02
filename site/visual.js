@@ -3,7 +3,7 @@
   const clamp = (v,a=0,b=100) => Math.max(a,Math.min(b,Number(v)||0));
   const TILE = 256;
   const MAX_RADAR = 7;
-  let tracker, view, radarFrames = [];
+  let directions, tracker, view, radarFrames = [];
   let stage = null, baseLayer = null, radarA = null, radarB = null, marker = null;
   let front = 'A', ownTimer = null, ownDelay = 850, ownIndex = 0;
   let renderToken = 0, baseKey = '';
@@ -237,6 +237,7 @@
     frameInfo={time:f.time,ok,total:tiles.length,center:results[center],latest:ownIndex===frames.length-1};
     radarQuality();
     tracker?.latest(frameInfo.latest && frameInfo.center);
+    directions?.frame(frameInfo.latest ? null : f.time);
     target.style.opacity='.76'; visible.style.opacity='0'; front=front==='A'?'B':'A';
     if(loading){
       loading.hidden=!!frameInfo.center;
@@ -272,6 +273,7 @@
       ++renderToken;
       radarFrames=[];
       tracker?.update(cityNow(),[]);
+      directions?.frame(null);
       radarA.replaceChildren(); radarB.replaceChildren();
       frameInfo={ok:0,center:false};
       radarQuality();
@@ -329,6 +331,7 @@
     }
     view=RadarMap.install(host,stage,marker,cityNow,redraw);
     tracker=window.EchoPanel?.install(view);
+    directions=window.RadarDirections?.install(cityNow);
     rebuildBase();
     $('refreshBtn').addEventListener('click',ownLoadRadar);
     const intercept=(id,fn)=>$(id)?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();fn();},true);

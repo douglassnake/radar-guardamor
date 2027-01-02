@@ -435,6 +435,7 @@ function render(data, cached = false) {
   $("tempNow").textContent = fmt(c.temperature_2m,1,"°C");
   $("humidityNow").textContent = fmt(c.relative_humidity_2m,0,"%");
   $("windNow").textContent = fmt(c.wind_speed_10m,0," km/h");
+  document.dispatchEvent(new Event("radar:weather"));
   $("gustNow").textContent = fmt(c.wind_gusts_10m,0," km/h");
   $("weatherText").textContent = weatherLabels[c.weather_code] || "Condição atual";
   $("rain6").textContent = fmt(n.rainSum,1," mm");
@@ -486,6 +487,7 @@ async function selectCity(id) {
 }
 function clearMainMetrics() {
   lastData = null;
+  document.dispatchEvent(new Event("radar:weather"));
   $("qForecast").textContent = "Consultando modelos…";
   $("qForecastNote").textContent = "ECMWF · GFS · ICON";
   $("riskBadge").className = "risk-badge";

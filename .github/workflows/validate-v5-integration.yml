@@ -11,6 +11,8 @@ on:
       - 'site/visual.js'
       - 'site/radar-map.js'
       - 'site/tracking.js'
+      - 'site/directions.js'
+      - 'scripts/test_directions.cjs'
       - 'site/tracking-panel.js'
       - 'scripts/test_tracking.cjs'
       - 'scripts/test_radar_map.cjs'
@@ -46,6 +48,9 @@ jobs:
           node --check site/v5.js
           node --check site/visual.js
           node --check site/tracking-panel.js
+          node --test scripts/test_directions.cjs
+          grep -q './directions.js' site/sw.js
+          grep -q './directions.js' site/index.html
           node --test scripts/test_tracking.cjs
           node --test scripts/test_radar_map.cjs
           test -f site/radarfix.css
